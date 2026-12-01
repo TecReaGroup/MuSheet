@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type {
   listQuerySchema,
@@ -10,7 +10,7 @@ import type {
 import { db, type DbExecutor } from '../../db/client';
 import { containsPattern, listOrdering } from '../../db/list-query';
 import { part, score, setlist } from '../../db/schema';
-import { notFound } from '../../http/http-error';
+import { HttpError, notFound } from '../../http/http-error';
 import { insertPart } from '../part/part-repository';
 import { withPdfRelease } from '../pdf/pdf-repository';
 import { TEAM_SPACE_KEY, type VisibleSpaceKeys } from '../space/space-key';
@@ -38,15 +38,20 @@ export async function getScoreDetail(scoreId: string, spaces: VisibleSpaceKeys):
   return (await loadScoreSummary(db, scoreId))!;
 }
 
-/** A PDF whose title and composer match a score in the same space (case-insensitive) joins it as a new part. */
+/** Title plus composer, case-insensitive, identifies a score within its space. */
+function sameIdentity(spaceKey: string, title: string, composer: string) {
+  return and(
+    eq(score.spaceKey, spaceKey),
+    eq(sql`lower(${score.title})`, title.toLowerCase()),
+    eq(sql`lower(${score.composer})`, composer.toLowerCase()),
+  );
+}
+
+/** A PDF whose title and composer match a score in the same space joins it as a new part. */
 export async function importScore(spaceKey: string, request: ScoreImport): Promise<ScoreImportResponse> {
   return db.transaction(async transaction => {
     const [existing] = await transaction.select({ id: score.id }).from(score)
-      .where(and(
-        eq(score.spaceKey, spaceKey),
-        eq(sql`lower(${score.title})`, request.title.toLowerCase()),
-        eq(sql`lower(${score.composer})`, request.composer.toLowerCase()),
-      ))
+      .where(sameIdentity(spaceKey, request.title, request.composer))
       .limit(1);
     const scoreId = existing?.id ?? (await transaction.insert(score)
       .values({ spaceKey, title: request.title, composer: request.composer })
@@ -66,8 +71,9 @@ type ScoreRow = typeof score.$inferSelect;
 
 /**
  * Copies personal scores into the team library inside the caller's transaction and returns the
- * copies keyed by source id. Parts point at the same content-addressed PDFs; annotations stay
- * behind because personal markings are private.
+ * team scores keyed by source id. A source whose identity already exists in Team merges into
+ * that score by appending its parts. Parts point at the same content-addressed
+ * PDFs; annotations stay behind because personal markings are private.
  */
 export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceKey: string, scoreIds: string[]): Promise<Map<string, ScoreRow>> {
   const uniqueIds = [...new Set(scoreIds)];
@@ -79,23 +85,43 @@ export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceK
   const sourceParts = await transaction.select().from(part)
     .where(inArray(part.scoreId, uniqueIds))
     .orderBy(asc(part.position));
-  const copies = new Map<string, ScoreRow>();
+  const teamScores = new Map<string, ScoreRow>();
   for (const source of sources) {
-    const [copy] = await transaction.insert(score).values({
-      spaceKey: TEAM_SPACE_KEY,
-      title: source.title,
-      composer: source.composer,
-      bpm: source.bpm,
-    }).returning();
     const parts = sourceParts.filter(candidate => candidate.scoreId === source.id);
-    if (parts.length > 0) {
-      await transaction.insert(part).values(parts.map(({ name, pdfSha256, position }) => ({
-        scoreId: copy!.id, name, pdfSha256, position,
-      })));
-    }
-    copies.set(source.id, copy!);
+    const [twin] = await transaction.select().from(score)
+      .where(sameIdentity(TEAM_SPACE_KEY, source.title, source.composer))
+      .limit(1);
+    teamScores.set(source.id, twin
+      ? await mergePartsInto(transaction, twin, parts)
+      : await insertTeamCopy(transaction, source, parts));
   }
-  return copies;
+  return teamScores;
+}
+
+type PartRow = typeof part.$inferSelect;
+
+async function insertTeamCopy(transaction: DbExecutor, source: ScoreRow, parts: PartRow[]) {
+  const [copy] = await transaction.insert(score).values({
+    spaceKey: TEAM_SPACE_KEY,
+    title: source.title,
+    composer: source.composer,
+    bpm: source.bpm,
+  }).returning();
+  if (parts.length > 0) {
+    await transaction.insert(part).values(parts.map(({ name, pdfSha256, position }) => ({
+      scoreId: copy!.id, name, pdfSha256, position,
+    })));
+  }
+  return copy!;
+}
+
+/** Same rule as importing into an existing score: every part is appended after the existing ones. */
+async function mergePartsInto(transaction: DbExecutor, target: ScoreRow, parts: PartRow[]) {
+  for (const { name, pdfSha256 } of parts) {
+    await insertPart(transaction, target.id, { partName: name, pdfSha256 });
+  }
+  const [merged] = await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, target.id)).returning();
+  return merged!;
 }
 
 export async function copyScoresToTeam(personalSpaceKey: string, scoreIds: string[]): Promise<ScoreSummary[]> {
@@ -105,11 +131,22 @@ export async function copyScoresToTeam(personalSpaceKey: string, scoreIds: strin
   });
 }
 
+/** Rejects a rename onto another score's identity: that would need a merge, which editing never does. */
 export async function updateScore(scoreId: string, spaces: VisibleSpaceKeys, patch: ScoreUpdate): Promise<ScoreSummary> {
-  const rows = await db.update(score).set({ ...patch, updatedAt: new Date() }).where(visibleScore(scoreId, spaces)).returning();
-  if (rows.length === 0) throw notFound('Score');
-  const [summary] = await toScoreSummaries(db, rows);
-  return summary!;
+  return db.transaction(async transaction => {
+    const [current] = await transaction.select().from(score).where(visibleScore(scoreId, spaces));
+    if (!current) throw notFound('Score');
+    const title = patch.title ?? current.title;
+    const composer = patch.composer ?? current.composer;
+    const [twin] = await transaction.select({ id: score.id }).from(score)
+      .where(and(sameIdentity(current.spaceKey, title, composer), ne(score.id, scoreId)))
+      .limit(1);
+    if (twin) throw new HttpError(409, 'score_exists', 'Another score already has this title and composer');
+
+    const rows = await transaction.update(score).set({ ...patch, updatedAt: new Date() }).where(eq(score.id, scoreId)).returning();
+    const [summary] = await toScoreSummaries(transaction, rows);
+    return summary!;
+  });
 }
 
 export async function deleteScore(scoreId: string, spaces: VisibleSpaceKeys) {

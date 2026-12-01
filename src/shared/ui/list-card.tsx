@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../lib/class-name';
 import { Skeleton } from './skeleton';
 
@@ -12,19 +12,17 @@ interface ListCardProps {
   meta?: ReactNode;
   trailing?: ReactNode;
   onOpen: () => void;
-  onContextMenu?: (event: MouseEvent) => void;
   className?: string;
 }
 
 /** Shared row card: leading visual + text block, whole card opens; `trailing` holds actions that must not open it. */
-export function ListCard({ leading, title, badge, subtitle, meta, trailing, onOpen, onContextMenu, className }: ListCardProps) {
+export function ListCard({ leading, title, badge, subtitle, meta, trailing, onOpen, className }: ListCardProps) {
   return (
     <div
       className={cn(
         'group relative flex items-center gap-3.5 rounded-panel border border-border bg-surface py-3 pl-3 pr-1 transition-[background-color,border-color] hover:border-score/30 active:bg-muted/60',
         className,
       )}
-      onContextMenu={onContextMenu}
     >
       <button type="button" onClick={onOpen} className="absolute inset-0 rounded-panel" aria-label={typeof title === 'string' ? title : undefined} />
       <div className="pointer-events-none">{leading}</div>

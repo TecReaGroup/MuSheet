@@ -17,12 +17,9 @@ import { USER_ADMIN_TEXT } from './user-admin-text';
 function removeUserWithUndo(user: ManagedUserView) {
   runUndoable({
     message: readText(USER_ADMIN_TEXT).deleted(user.account),
-    apply: () => hideUserFromList(user.id),
-    commit: async () => {
-      await deleteUser(user.id);
-      await refreshUserList();
-    },
-    revert: () => void refreshUserList(),
+    hide: () => hideUserFromList(user.id),
+    commit: () => deleteUser(user.id),
+    refresh: refreshUserList,
   });
 }
 

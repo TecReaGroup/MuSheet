@@ -47,6 +47,10 @@ export function replaceSetlistItems(setlistId: string, scoreIds: string[]) {
   return requestJson<void>('PUT', `/api/setlist/${setlistId}/item`, { scoreIds });
 }
 
+export function removeSetlistItem(setlistId: string, scoreId: string) {
+  return requestJson<void>('DELETE', `/api/setlist/${setlistId}/item/${scoreId}`);
+}
+
 export function deleteSetlist(setlistId: string) {
   return requestJson<void>('DELETE', `/api/setlist/${setlistId}`);
 }

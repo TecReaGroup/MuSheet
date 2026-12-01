@@ -29,7 +29,7 @@ export function EntityHeader({ kind, title, subtitle, meta, backTo, actions }: E
           <ChevronLeft className="size-5!" />
           {text.back}
         </Button>
-        {actions && <div className="-mr-2 flex shrink-0 items-center [&_button]:text-fg-quiet [&_button:hover]:text-fg">{actions}</div>}
+        {actions && <div className="-mr-2 flex shrink-0 items-center [&_button]:text-fg-quiet">{actions}</div>}
       </div>
       <div className="mt-4 flex items-center gap-4">
         <IconTile kind={kind} variant="solid" className="size-14 md:size-16" />

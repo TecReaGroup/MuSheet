@@ -1,5 +1,5 @@
 import type { ScoreSummary } from '@contract/api';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { defineText, readText, useText } from '@/shared/i18n/text';
 import { IconTile } from '@/shared/ui/icon-tile';
@@ -10,7 +10,6 @@ interface ScoreCardProps {
   onOpen: () => void;
   badge?: ReactNode;
   actions?: ReactNode;
-  onContextMenu?: (event: MouseEvent) => void;
 }
 
 const SCORE_CARD_TEXT = defineText({
@@ -25,7 +24,7 @@ export function describeParts(score: ScoreSummary) {
   return readText(COMMON_TEXT).partCount(score.parts.length);
 }
 
-export function ScoreCard({ score, onOpen, badge, actions, onContextMenu }: ScoreCardProps) {
+export function ScoreCard({ score, onOpen, badge, actions }: ScoreCardProps) {
   const text = useText(COMMON_TEXT);
   return (
     <ListCard
@@ -37,7 +36,6 @@ export function ScoreCard({ score, onOpen, badge, actions, onContextMenu }: Scor
       meta={badge ? `${score.bpm} BPM` : `${describeParts(score)} · ${score.bpm} BPM`}
       trailing={actions}
       onOpen={onOpen}
-      onContextMenu={onContextMenu}
     />
   );
 }

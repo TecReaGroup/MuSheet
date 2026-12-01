@@ -1,11 +1,11 @@
 import type { ScoreSummary, SetlistDetail } from '@contract/api';
-import { ListMusic, Music, Pencil, Play, Plus, X } from 'lucide-react';
+import { ListMusic, Music, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PartThumbnail } from '@/entity/part/part-thumbnail';
 import { describeParts } from '@/entity/score/score-card';
 import { markSetlistOpened, useSetlistDetail, useUpdateSetlist } from '@/entity/setlist/setlist-api';
-import { removeFromSetlistWithUndo, saveSetlistOrder } from '@/entity/setlist/setlist-change';
+import { removeFromSetlistWithUndo, removeSetlistWithUndo, saveSetlistOrder } from '@/entity/setlist/setlist-change';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
 import { setlistCollectionPath } from '@/entity/space/space-path';
 import { findPlayableIndex, viewerPath } from '@/feature/performance-mode/setlist-route';
@@ -52,7 +52,6 @@ function SetlistRow({ setlist, score, index, dragHandle }: SetlistRowProps) {
   const text = useText(SETLIST_DETAIL_TEXT);
   return (
     <SortableRowCard dragHandle={dragHandle}>
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-fg-muted tabular-nums">{index + 1}</span>
       <button
         type="button"
         disabled={!firstPart}
@@ -67,7 +66,7 @@ function SetlistRow({ setlist, score, index, dragHandle }: SetlistRowProps) {
           </span>
         </span>
       </button>
-      <IconButton label={text.removeScore(score.title)} onClick={() => removeFromSetlistWithUndo(setlist, score.id)}><X /></IconButton>
+      <IconButton label={text.removeScore(score.title)} variant="dangerGhost" onClick={() => removeFromSetlistWithUndo(setlist, score)}><X /></IconButton>
     </SortableRowCard>
   );
 }
@@ -92,6 +91,11 @@ export function SetlistDetailPage() {
   if (isError || !setlist) return <EmptyState icon={<ListMusic />} title={text.notFound} action={<Button onClick={() => navigate(setlistCollectionPath('personal'))}>{commonText.backToLibrary}</Button>} />;
 
   const firstPlayable = findPlayableIndex(setlist.scores, -1, 1);
+  const deleteSetlist = () => {
+    navigate(setlistCollectionPath(setlist.space), { replace: true });
+    removeSetlistWithUndo(setlist);
+  };
+
   const startPerformance = () => {
     const part = setlist.scores[firstPlayable]?.parts[0];
     if (part) navigate(viewerPath(part.id, { id: setlist.id, index: firstPlayable }, 1));
@@ -105,7 +109,12 @@ export function SetlistDetailPage() {
         title={setlist.name}
         subtitle={setlist.description || undefined}
         meta={commonText.scoreCount(setlist.scores.length)}
-        actions={<IconButton label={commonText.edit} onClick={() => setIsEditing(true)}><Pencil /></IconButton>}
+        actions={(
+          <>
+            <IconButton label={commonText.delete} variant="dangerGhost" onClick={deleteSetlist}><Trash2 /></IconButton>
+            <IconButton label={commonText.edit} onClick={() => setIsEditing(true)}><Pencil /></IconButton>
+          </>
+        )}
       />
 
       {firstPlayable >= 0 && (

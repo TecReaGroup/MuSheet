@@ -5,7 +5,7 @@ import { invalidateLibrary, queryClient } from '@/shared/api/query-client';
 import { defineText, readText } from '@/shared/i18n/text';
 import { log, serializeError } from '@/shared/lib/logger';
 import { runUndoable } from '@/shared/lib/undoable';
-import { deleteSetlist, replaceSetlistItems, setlistKey } from './setlist-api';
+import { deleteSetlist, removeSetlistItem, replaceSetlistItems, setlistKey } from './setlist-api';
 
 const SETLIST_CHANGE_TEXT = defineText({
   'zh-CN': {
@@ -21,14 +21,11 @@ const SETLIST_CHANGE_TEXT = defineText({
 export function removeSetlistWithUndo(setlist: SetlistSummary) {
   runUndoable({
     message: readText(SETLIST_CHANGE_TEXT).removed(setlist.name),
-    apply: () => {
+    hide: () => {
       queryClient.setQueriesData<SetlistSummary[]>({ queryKey: setlistKey.lists }, list => list?.filter(item => item.id !== setlist.id));
     },
-    commit: async () => {
-      await deleteSetlist(setlist.id);
-      await invalidateLibrary();
-    },
-    revert: () => void invalidateLibrary(),
+    commit: () => deleteSetlist(setlist.id),
+    refresh: invalidateLibrary,
   });
 }
 
@@ -45,16 +42,15 @@ export async function saveSetlistOrder(setlist: SetlistDetail, scores: SetlistDe
   }
 }
 
-export function removeFromSetlistWithUndo(setlist: SetlistDetail, scoreId: string) {
-  const remaining = setlist.scores.filter(score => score.id !== scoreId);
-  const removed = setlist.scores.find(score => score.id === scoreId);
+export function removeFromSetlistWithUndo(setlist: SetlistDetail, removed: SetlistDetail['scores'][number]) {
   runUndoable({
-    message: readText(SETLIST_CHANGE_TEXT).scoreRemoved(removed?.title ?? ''),
-    apply: () => queryClient.setQueryData<SetlistDetail>(setlistKey.detail(setlist.id), { ...setlist, scores: remaining, scoreCount: remaining.length }),
-    commit: async () => {
-      await replaceSetlistItems(setlist.id, remaining.map(score => score.id));
-      await invalidateLibrary();
-    },
-    revert: () => queryClient.setQueryData<SetlistDetail>(setlistKey.detail(setlist.id), setlist),
+    message: readText(SETLIST_CHANGE_TEXT).scoreRemoved(removed.title),
+    hide: () => queryClient.setQueryData<SetlistDetail>(setlistKey.detail(setlist.id), current => {
+      if (!current) return current;
+      const scores = current.scores.filter(score => score.id !== removed.id);
+      return { ...current, scores, scoreCount: scores.length };
+    }),
+    commit: () => removeSetlistItem(setlist.id, removed.id),
+    refresh: invalidateLibrary,
   });
 }

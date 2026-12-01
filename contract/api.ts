@@ -33,6 +33,7 @@ const partNameSchema = z.string().trim().min(1).max(PART_NAME_MAX_LENGTH);
 // ---------- Requests ----------
 
 export const idParamSchema = z.object({ id: z.uuid() });
+export const setlistItemParamSchema = z.object({ id: z.uuid(), scoreId: z.uuid() });
 export const sha256ParamSchema = z.object({ sha256: sha256Schema });
 
 export const listQuerySchema = z.object({

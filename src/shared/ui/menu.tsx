@@ -56,7 +56,7 @@ export function MenuSubTrigger({ icon, children, className }: { icon?: ReactNode
 export function MenuSubContent({ className, ...props }: ComponentProps<typeof DropdownMenu.SubContent>) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.SubContent sideOffset={4} collisionPadding={12} className={cn(PANEL_STYLE, 'max-h-72 overflow-y-auto', className)} {...props} />
+      <DropdownMenu.SubContent sideOffset={4} collisionPadding={12} className={cn(PANEL_STYLE, 'thin-scroll max-h-72 overflow-y-auto overscroll-contain', className)} {...props} />
     </DropdownMenu.Portal>
   );
 }

@@ -1,10 +1,11 @@
-import { BookOpen, ChartColumn, ExternalLink, Github, Info, Languages, Monitor, Moon, MoonStar, Palette, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { BookOpen, ExternalLink, Github, Info, Languages, Monitor, Moon, MoonStar, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Navigate } from 'react-router';
 import { useSession } from '@/feature/auth/session-api';
 import { LibraryStatPanel } from '@/feature/library-stat/library-stat-panel';
 import { LocaleSwitch } from '@/feature/preference/locale-switch';
 import { usePreferenceStore, type ThemePreference } from '@/feature/preference/preference-store';
+import { UserAdminPanel } from '@/feature/user-admin/user-admin-panel';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { buttonStyle } from '@/shared/ui/button';
@@ -58,10 +59,16 @@ function GeneralSection() {
 }
 
 /** Deep links from non-root accounts fall back to the first section instead of a 403. */
-function LibrarySection() {
+function ServerSection() {
   const session = useSession().data;
   if (!session) return null;
-  return session.isRoot ? <LibraryStatPanel /> : <Navigate to="../account" replace />;
+  if (!session.isRoot) return <Navigate to="../account" replace />;
+  return (
+    <>
+      <LibraryStatPanel />
+      <UserAdminPanel />
+    </>
+  );
 }
 
 function AboutSection() {
@@ -94,7 +101,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
   { key: 'account', icon: UserRound, Content: AccountSection },
   { key: 'general', icon: Settings2, Content: GeneralSection },
   { key: 'appearance', icon: Palette, Content: AppearanceSection },
-  { key: 'library', icon: ChartColumn, Content: LibrarySection, rootOnly: true },
+  { key: 'server', icon: Server, Content: ServerSection, rootOnly: true },
   { key: 'about', icon: Info, Content: AboutSection },
 ];
 

@@ -1,7 +1,7 @@
 import type { ListQuery, ScoreImportRequest, ScoreImportResponse, ScoreSummary, ScoreUpdateRequest } from '@contract/api';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson, toSearchParams } from '@/shared/api/http-client';
-import { queryClient } from '@/shared/api/query-client';
+import { invalidateLibrary, queryClient } from '@/shared/api/query-client';
 
 export const scoreKey = {
   list: (query: ListQuery) => ['score', 'list', query] as const,
@@ -44,9 +44,9 @@ export async function markScoreOpened(scoreId: string) {
   await queryClient.invalidateQueries({ queryKey: scoreKey.lists });
 }
 
-/** Copies personal scores into the team library and refreshes every list that could show them. */
+/** Copies personal scores into the team library; a merge appends parts to an existing team score, so its detail refreshes too. */
 export async function copyScoresToTeam(scoreIds: string[]) {
   const copies = await requestJson<ScoreSummary[]>('POST', '/api/score/team-copy', { scoreIds });
-  await queryClient.invalidateQueries({ queryKey: scoreKey.lists });
+  await invalidateLibrary();
   return copies;
 }

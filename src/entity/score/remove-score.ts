@@ -12,13 +12,10 @@ const REMOVE_SCORE_TEXT = defineText({
 export function removeScoreWithUndo(score: ScoreSummary) {
   runUndoable({
     message: readText(REMOVE_SCORE_TEXT).removed(score.title),
-    apply: () => {
+    hide: () => {
       queryClient.setQueriesData<ScoreSummary[]>({ queryKey: scoreKey.lists }, list => list?.filter(item => item.id !== score.id));
     },
-    commit: async () => {
-      await deleteScore(score.id);
-      await invalidateLibrary();
-    },
-    revert: () => void invalidateLibrary(),
+    commit: () => deleteScore(score.id),
+    refresh: invalidateLibrary,
   });
 }

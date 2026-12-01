@@ -10,13 +10,15 @@ interface DialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** Pinned between the header and the scrolling body, e.g. a search field that must stay visible. */
+  toolbar?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
 }
 
 /** Bottom sheet on phones, centered card from `sm` up — one component, layout decided by CSS. */
-export function Dialog({ open, onOpenChange, title, description, children, footer, className }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, toolbar, children, footer, className }: DialogProps) {
   const text = useText(COMMON_TEXT);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -43,7 +45,9 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               <X className="size-5" />
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-2 sm:px-8">{children}</div>
+          {toolbar && <div className="px-6 pb-3 pt-2 sm:px-8">{toolbar}</div>}
+          {/* Right padding is 8px short of the header's: the thin-scroll gutter fills the rest, keeping edges aligned. */}
+          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pl-6 pr-4 sm:pl-8 sm:pr-6">{children}</div>
           {footer && <div className="flex justify-end gap-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-7">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

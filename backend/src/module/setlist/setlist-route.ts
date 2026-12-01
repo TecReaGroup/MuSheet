@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   idParamSchema,
   listQuerySchema,
+  setlistItemParamSchema,
   setlistAppendRequestSchema,
   setlistCreateRequestSchema,
   setlistItemsRequestSchema,
@@ -18,6 +19,7 @@ import {
   getSetlistDetail,
   listSetlists,
   markSetlistOpened,
+  removeSetlistItem,
   replaceSetlistItems,
   updateSetlist,
 } from './setlist-repository';
@@ -71,6 +73,12 @@ export async function registerSetlistRoutes(app: FastifyInstance) {
   app.post('/api/setlist/:id/item', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     await appendSetlistItem(id, visibleSpaceKeys(sessionAccountOf(request)), setlistAppendRequestSchema.parse(request.body).scoreId);
+    return reply.code(204).send();
+  });
+
+  app.delete('/api/setlist/:id/item/:scoreId', async (request, reply) => {
+    const { id, scoreId } = setlistItemParamSchema.parse(request.params);
+    await removeSetlistItem(id, visibleSpaceKeys(sessionAccountOf(request)), scoreId);
     return reply.code(204).send();
   });
 }

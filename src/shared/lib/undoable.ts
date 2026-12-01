@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { describeError } from '../api/http-client';
+import { queryClient } from '../api/query-client';
 import { COMMON_TEXT } from '../i18n/common-text';
 import { readText } from '../i18n/text';
 import { log, serializeError } from './logger';
@@ -8,37 +9,50 @@ const UNDO_WINDOW_MS = 1000;
 
 interface UndoableAction {
   message: string;
-  /** Applied immediately (usually an optimistic cache edit). */
-  apply: () => void;
-  /** Runs after the undo window closes without an undo. */
+  /** Hides the target in the query cache. Re-run after every fetch while pending, so it must edit current data. */
+  hide: () => void;
+  /** The server call, sent once the undo window closes without an undo. */
   commit: () => Promise<unknown>;
-  /** Restores the state `apply` changed; also used when the commit fails. */
-  revert: () => void;
+  /** Re-fetches the affected queries after a commit, failure or undo. */
+  refresh: () => Promise<unknown>;
 }
+
+const pendingHides = new Set<() => void>();
+
+// A refetch landing inside an undo window (another delete's refresh, any mutation) would bring the
+// target back and invite a second delete that 404s; re-hiding on every fetched result prevents that.
+// Manual cache writes are skipped: they are our own hides and re-running on them would loop.
+queryClient.getQueryCache().subscribe(event => {
+  if (event.type !== 'updated' || event.action.type !== 'success' || event.action.manual) return;
+  for (const hide of pendingHides) hide();
+});
 
 /**
  * Destructive actions apply instantly and offer "Undo" instead of a confirm dialog.
  * If the page is closed inside the window the action is simply never committed — the safe direction.
  */
-export function runUndoable({ message, apply, commit, revert }: UndoableAction) {
-  let undone = false;
-  apply();
+export function runUndoable({ message, hide, commit, refresh }: UndoableAction) {
+  const settle = () => {
+    pendingHides.delete(hide);
+    void refresh();
+  };
+  pendingHides.add(hide);
+  hide();
   const timer = window.setTimeout(() => {
-    if (undone) return;
-    commit().catch(error => {
-      log('error', 'Undoable', 'Deferred commit failed', serializeError(error));
-      toast.error(describeError(error));
-      revert();
-    });
+    commit()
+      .catch(error => {
+        log('error', 'Undoable', 'Deferred commit failed', serializeError(error));
+        toast.error(describeError(error));
+      })
+      .finally(settle);
   }, UNDO_WINDOW_MS);
   toast(message, {
     duration: UNDO_WINDOW_MS,
     action: {
       label: readText(COMMON_TEXT).undo,
       onClick: () => {
-        undone = true;
         window.clearTimeout(timer);
-        revert();
+        settle();
       },
     },
   });

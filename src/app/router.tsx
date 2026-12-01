@@ -7,7 +7,7 @@ import { ScoreDetailPage } from '@/page/score-detail/score-detail-page';
 import { SetlistDetailPage } from '@/page/setlist-detail/setlist-detail-page';
 import { SETTING_ROUTE } from '@/page/setting/setting-layout';
 import { ViewerPage } from '@/page/viewer/viewer-page';
-import { AppShell } from './app-shell';
+import { AppShell, ScrollPageLayout } from './app-shell';
 import { RootLayout } from './root-layout';
 
 export const router = createBrowserRouter([
@@ -21,11 +21,17 @@ export const router = createBrowserRouter([
           {
             element: <AppShell />,
             children: [
-              { index: true, element: <HomePage /> },
+              {
+                element: <ScrollPageLayout />,
+                children: [
+                  { index: true, element: <HomePage /> },
+                  { path: 'score/:scoreId', element: <ScoreDetailPage /> },
+                  { path: 'setlist/:setlistId', element: <SetlistDetailPage /> },
+                ],
+              },
+              // Library pins its header and scrolls only the collection, so it lays out its own ScrollContent.
               { path: 'library', element: <LibraryPage key="personal" space="personal" /> },
               { path: 'team', element: <LibraryPage key="team" space="team" /> },
-              { path: 'score/:scoreId', element: <ScoreDetailPage /> },
-              { path: 'setlist/:setlistId', element: <SetlistDetailPage /> },
             ],
           },
           SETTING_ROUTE,

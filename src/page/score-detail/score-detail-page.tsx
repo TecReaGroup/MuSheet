@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { deletePart, useReorderParts } from '@/entity/part/part-api';
 import { PartThumbnail } from '@/entity/part/part-thumbnail';
+import { removeScoreWithUndo } from '@/entity/score/remove-score';
 import { scoreKey, useScoreDetail } from '@/entity/score/score-api';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
 import { scoreCollectionPath } from '@/entity/space/space-path';
@@ -42,12 +43,9 @@ function removePartWithUndo(score: ScoreSummary, part: PartView) {
   const key = scoreKey.detail(score.id);
   runUndoable({
     message: readText(SCORE_DETAIL_TEXT).partDeleted(part.name),
-    apply: () => queryClient.setQueryData<ScoreSummary>(key, { ...score, parts: score.parts.filter(item => item.id !== part.id) }),
-    commit: async () => {
-      await deletePart(part.id);
-      await invalidateLibrary();
-    },
-    revert: () => queryClient.setQueryData<ScoreSummary>(key, score),
+    hide: () => queryClient.setQueryData<ScoreSummary>(key, current => current && { ...current, parts: current.parts.filter(item => item.id !== part.id) }),
+    commit: () => deletePart(part.id),
+    refresh: invalidateLibrary,
   });
 }
 
@@ -88,6 +86,11 @@ export function ScoreDetailPage() {
     reorderParts.mutate(parts.map(part => part.id));
   };
 
+  const deleteScore = () => {
+    navigate(scoreCollectionPath(score.space), { replace: true });
+    removeScoreWithUndo(score);
+  };
+
   return (
     <div className="animate-fade-in">
       <EntityHeader
@@ -96,7 +99,12 @@ export function ScoreDetailPage() {
         title={score.title}
         subtitle={score.composer || commonText.noComposer}
         meta={[`${score.bpm} BPM`, commonText.partCount(score.parts.length)].join(' · ')}
-        actions={<IconButton label={commonText.edit} onClick={() => setIsEditing(true)}><Pencil /></IconButton>}
+        actions={(
+          <>
+            <IconButton label={commonText.delete} variant="dangerGhost" onClick={deleteScore}><Trash2 /></IconButton>
+            <IconButton label={commonText.edit} onClick={() => setIsEditing(true)}><Pencil /></IconButton>
+          </>
+        )}
       />
 
       {score.parts[0] && (

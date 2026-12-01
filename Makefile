@@ -13,6 +13,11 @@ run:
 docker:
 	docker compose up -d --build
 
+
+
+
+# Develop
+
 # 20 test users, plus 20 scores and 20 setlists in both root's personal library and the team library.
 seed:
 	docker compose up -d --wait postgres

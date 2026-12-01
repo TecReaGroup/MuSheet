@@ -1,12 +1,12 @@
 import { House, Library, Settings, UsersRound, type LucideIcon } from 'lucide-react';
-import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
 import { UserCard } from '@/feature/auth/user-card';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
-import { useScrollActivity } from '@/shared/lib/use-scroll-activity';
 import { Wordmark } from '@/shared/ui/logo';
+import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageOutlet } from '@/shared/ui/page-outlet';
+import { ScrollContent } from '@/shared/ui/scroll-content';
 import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
 
 type NavKey = 'home' | 'library' | 'team' | 'setting';
@@ -76,46 +76,25 @@ function BottomNav() {
   );
 }
 
-/**
- * The content area outlives page changes, so each history entry keeps its own scroll offset:
- * a new page opens at the top, and Back returns to where the list was left.
- * Search-param changes (tabs, queries) stay on the same page and keep the offset.
- */
-function useContentScrollRestoration(ref: RefObject<HTMLElement | null>) {
-  const { pathname, key } = useLocation();
-  const offsetByEntry = useRef(new Map<string, number>());
-  const entryKey = useRef(key);
-
-  // Declared first: on a page change the save below still sees the old entry, the restore the new one.
-  useLayoutEffect(() => {
-    entryKey.current = key;
-  }, [key]);
-
-  useLayoutEffect(() => {
-    const element = ref.current!;
-    element.scrollTop = offsetByEntry.current.get(entryKey.current) ?? 0;
-    return () => {
-      offsetByEntry.current.set(entryKey.current, element.scrollTop);
-    };
-  }, [ref, pathname]);
+/** Layout for pages whose whole content scrolls, title included. */
+export function ScrollPageLayout() {
+  return (
+    <ScrollContent className="pb-(--shell-bottom-inset)">
+      <PageGutter>
+        <Outlet />
+      </PageGutter>
+    </ScrollContent>
+  );
 }
 
 export function AppShell() {
-  const contentRef = useRef<HTMLElement>(null);
-  useScrollActivity(contentRef);
-  useContentScrollRestoration(contentRef);
   return (
-    // Only the content area scrolls; the sidebar and bottom nav stay put and the page itself never moves.
+    // The frame never scrolls; each page places its own ScrollContent and pads its end by `--shell-bottom-inset` to clear the bottom nav.
     <div className="h-dvh overflow-hidden">
       <SidebarNav />
-      <main
-        ref={contentRef}
-        className="thin-scroll h-full overflow-y-auto overflow-x-clip overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:ml-64 md:pb-12"
-      >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-          <PageOutlet />
-        </div>
-      </main>
+      <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] md:ml-64 md:[--shell-bottom-inset:3rem]">
+        <PageOutlet className="h-full" />
+      </div>
       <BottomNav />
     </div>
   );

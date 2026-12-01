@@ -62,6 +62,7 @@ export function AddScoresDialog({ setlist, open, onOpenChange }: AddScoresDialog
       onOpenChange={next => (next ? onOpenChange(true) : close())}
       title={text.title}
       description={text.description(setlist.name)}
+      toolbar={<SearchField value={query} onChange={setQuery} placeholder={text.searchPlaceholder} />}
       footer={(
         <>
           <Button variant="ghost" onClick={close}>{commonText.cancel}</Button>
@@ -71,7 +72,6 @@ export function AddScoresDialog({ setlist, open, onOpenChange }: AddScoresDialog
         </>
       )}
     >
-      <SearchField value={query} onChange={setQuery} placeholder={text.searchPlaceholder} className="sticky top-0 z-10 mb-3" />
       {isPending ? <PickListSkeleton /> : (
         <PickList
           items={candidates.map(score => ({ id: score.id, kind: 'score', title: score.title, subtitle: score.composer || commonText.noComposer }))}

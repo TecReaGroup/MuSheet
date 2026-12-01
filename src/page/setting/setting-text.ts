@@ -1,6 +1,6 @@
 import { defineText } from '@/shared/i18n/text';
 
-export type SettingSectionKey = 'account' | 'general' | 'appearance' | 'library' | 'about';
+export type SettingSectionKey = 'account' | 'general' | 'appearance' | 'server' | 'about';
 
 interface SettingText {
   setting: string;
@@ -29,7 +29,7 @@ interface SettingText {
 export const SETTING_TEXT = defineText<SettingText>({
   'zh-CN': {
     setting: '设置',
-    section: { account: '账号', general: '通用', appearance: '外观', library: '曲库', about: '关于' },
+    section: { account: '账号', general: '通用', appearance: '外观', server: '服务器', about: '关于' },
     theme: '主题',
     themeSystem: '自动',
     themeLight: '浅色',
@@ -52,13 +52,13 @@ export const SETTING_TEXT = defineText<SettingText>({
   },
   en: {
     setting: 'Settings',
-    section: { account: 'Account', general: 'General', appearance: 'Appearance', library: 'Library', about: 'About' },
+    section: { account: 'Account', general: 'General', appearance: 'Appearance', server: 'Server', about: 'About' },
     theme: 'Theme',
     themeSystem: 'Auto',
     themeLight: 'Light',
     themeDark: 'Dark',
     interfaceLanguage: 'Interface language',
-    nightScore: 'Night mode',
+    nightScore: 'Night reading mode',
     nightScoreDescription: 'Inverts score colors for dark stages.',
     twoPageView: 'Two-page view',
     twoPageViewDescription: 'Shows two pages side by side in landscape when they fit.',

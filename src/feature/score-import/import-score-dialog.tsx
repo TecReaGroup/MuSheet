@@ -1,9 +1,10 @@
 import type { ScoreSummary } from '@contract/api';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { importScore, useScoreList } from '@/entity/score/score-api';
+import { useTitleSuggestions } from '@/entity/score/title-suggestion';
 import { describeError } from '@/shared/api/http-client';
 import { invalidateLibrary } from '@/shared/api/query-client';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
@@ -46,21 +47,6 @@ function normalized(text: string) {
 /** The server merges an import into an existing score with the same title and composer. */
 function findMatchingScore(scores: ScoreSummary[], title: string, composer: string) {
   return scores.find(score => normalized(score.title) === normalized(title) && normalized(score.composer) === normalized(composer));
-}
-
-// Titles repeat across composers; the first composer wins so the list keeps one row per title.
-function useTitleSuggestions(scores: ScoreSummary[]): Suggestion[] {
-  const commonText = useText(COMMON_TEXT);
-  return useMemo(() => {
-    const scoreByTitle = new Map<string, ScoreSummary>();
-    for (const score of scores) {
-      if (!scoreByTitle.has(normalized(score.title))) scoreByTitle.set(normalized(score.title), score);
-    }
-    return [...scoreByTitle.values()].map(score => ({
-      value: score.title,
-      meta: [score.composer, commonText.partCount(score.parts.length)].filter(Boolean).join(' · '),
-    }));
-  }, [scores, commonText]);
 }
 
 export function ImportScoreDialog() {

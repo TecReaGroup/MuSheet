@@ -4,6 +4,7 @@ import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { PageOutlet } from '@/shared/ui/page-outlet';
+import { ScrollContent } from '@/shared/ui/scroll-content';
 import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
 import { SETTING_SECTIONS, useVisibleSettingSections } from './setting-section';
 import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
@@ -44,7 +45,7 @@ function SettingTopBar() {
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-canvas/85 pt-safe backdrop-blur-lg md:hidden">
       <div className="px-2 pt-2"><ExitLink /></div>
-      <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none]">
+      <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3 pt-2 scrollbar-none">
         {sections.map(({ key }) => (
           <NavLink
             key={key}
@@ -69,16 +70,16 @@ function SectionHeading({ sectionKey }: { sectionKey: SettingSectionKey }) {
 
 export function SettingLayout() {
   return (
-    <div className="min-h-full">
+    <div className="h-dvh overflow-hidden">
       <SettingSidebar />
-      <SettingTopBar />
-      <main className="overflow-x-clip pb-[calc(3rem+env(safe-area-inset-bottom))] md:pl-64">
+      <ScrollContent className="pb-[calc(3rem+env(safe-area-inset-bottom))] md:pl-64">
+        <SettingTopBar />
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
           <div className="max-w-2xl">
             <PageOutlet />
           </div>
         </div>
-      </main>
+      </ScrollContent>
     </div>
   );
 }

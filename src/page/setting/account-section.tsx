@@ -10,7 +10,6 @@ import { AvatarDialog } from '@/feature/account/avatar-dialog';
 import { ChangePasswordDialog } from '@/feature/account/change-password-dialog';
 import { RenameAccountDialog } from '@/feature/account/rename-account-dialog';
 import { logout, useSession } from '@/feature/auth/session-api';
-import { UserAdminPanel } from '@/feature/user-admin/user-admin-panel';
 import { describeError } from '@/shared/api/http-client';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
@@ -89,8 +88,6 @@ export function AccountSection() {
           control={<Button size="sm" disabled={session.isRoot} onClick={() => setOpenDialog('password')}>{accountText.change}</Button>}
         />
       </SettingGroup>
-
-      {session.isRoot && <UserAdminPanel />}
 
       <SettingGroup>
         <SettingRow

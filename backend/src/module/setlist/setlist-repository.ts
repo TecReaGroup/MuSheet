@@ -139,6 +139,15 @@ export async function appendSetlistItem(setlistId: string, spaces: VisibleSpaceK
   });
 }
 
+/** Removing a score that is already gone succeeds, so a retried or doubled removal never fails. */
+export async function removeSetlistItem(setlistId: string, spaces: VisibleSpaceKeys, scoreId: string) {
+  await db.transaction(async transaction => {
+    await loadSetlistRow(transaction, visibleSetlist(setlistId, spaces));
+    await transaction.delete(setlistItem).where(and(eq(setlistItem.setlistId, setlistId), eq(setlistItem.scoreId, scoreId)));
+    await transaction.update(setlist).set({ updatedAt: new Date() }).where(eq(setlist.id, setlistId));
+  });
+}
+
 /** Copies personal setlists into Team; a team setlist may only hold team scores, so its scores are copied too. */
 export async function copySetlistsToTeam(personalSpaceKey: string, setlistIds: string[]): Promise<SetlistSummary[]> {
   const copyIds = await db.transaction(async transaction => {

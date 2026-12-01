@@ -3,6 +3,12 @@ import { cn } from '../lib/class-name';
 import { IconTile } from './icon-tile';
 import { Skeleton, SkeletonRegion, skeletonKeys } from './skeleton';
 
+/**
+ * Five rows (4rem each, 0.25rem gaps) before the list scrolls; keep in sync with the row padding and IconTile size.
+ * The list's `-mr-2` pushes its own thin-scroll gutter into the parent's padding so rows align with siblings.
+ */
+const VISIBLE_ROW_LIMIT_HEIGHT = 'max-h-[21rem]';
+
 const TONE_STYLE = {
   score: { row: 'bg-score-soft', mark: 'border-score bg-score' },
   setlist: { row: 'bg-setlist-soft', mark: 'border-setlist bg-setlist' },
@@ -29,7 +35,7 @@ interface PickListProps {
 export function PickList({ items, selectedIds, onToggle, tone, emptyMessage }: PickListProps) {
   if (items.length === 0) return <p className="py-8 text-center text-sm text-fg-muted">{emptyMessage}</p>;
   return (
-    <ul className="space-y-1 pb-2">
+    <ul className={cn('thin-scroll -mr-2 space-y-1 overflow-y-auto overscroll-contain', VISIBLE_ROW_LIMIT_HEIGHT)}>
       {items.map(item => {
         const selected = selectedIds.includes(item.id);
         return (

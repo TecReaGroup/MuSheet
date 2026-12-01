@@ -17,7 +17,9 @@ import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { FloatingActionButton } from '@/shared/ui/floating-action-button';
+import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageHeader } from '@/shared/ui/page-header';
+import { ScrollContent } from '@/shared/ui/scroll-content';
 import { SearchField } from '@/shared/ui/search-field';
 import { TabSwitch } from '@/shared/ui/tab-switch';
 import { useLastCollectionStore } from './last-collection-store';
@@ -93,36 +95,44 @@ export function LibraryPage({ space }: { space: Space }) {
   useDeclareActiveSpace(space);
 
   return (
-    <>
-      {/* Title, tabs and search stay put; only the collection below scrolls. Negative margins bleed the opaque band to the content edges. */}
-      <PageHeader
-        title={text.title[space]}
-        subtitle={<LibraryCounts space={space} />}
-        className="sticky top-0 z-20 -mx-4 mb-0 bg-canvas px-4 pb-6 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <TabSwitch
-            className="sm:w-60 sm:shrink-0"
-            label={text.collectionType}
-            value={collection}
-            onChange={selectCollection}
-            options={[
-              { value: 'score', label: commonText.score, icon: <Music />, tone: 'score' },
-              { value: 'setlist', label: commonText.setlist, icon: <ListMusic />, tone: 'setlist' },
-            ]}
-          />
-          <div className="flex flex-1 gap-2">
-            <SearchField className="flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
-            <SortMenu state={sortState} onSelect={sort => selectSort(collection, sort)} />
-          </div>
-        </div>
-      </PageHeader>
-      {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
+    <div className="flex h-full flex-col">
+      {/* Title, tabs and search stay outside the scroller so the wheel only moves the collection. Same 8px gutter as the scroller keeps both columns aligned. */}
+      <div className="thin-scroll shrink-0 overflow-hidden">
+        <PageGutter>
+          <PageHeader
+            title={text.title[space]}
+            subtitle={<LibraryCounts space={space} />}
+            className="mb-0 pb-6"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <TabSwitch
+                className="sm:w-60 sm:shrink-0"
+                label={text.collectionType}
+                value={collection}
+                onChange={selectCollection}
+                options={[
+                  { value: 'score', label: commonText.score, icon: <Music />, tone: 'score' },
+                  { value: 'setlist', label: commonText.setlist, icon: <ListMusic />, tone: 'setlist' },
+                ]}
+              />
+              <div className="flex flex-1 gap-2">
+                <SearchField className="flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
+                <SortMenu state={sortState} onSelect={sort => selectSort(collection, sort)} />
+              </div>
+            </div>
+          </PageHeader>
+        </PageGutter>
+      </div>
+      <ScrollContent className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
+        <PageGutter>
+          {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
+        </PageGutter>
+      </ScrollContent>
       {space === 'team'
         ? <TeamAddButton collection={collection} />
         : collection === 'score'
           ? <FloatingActionButton label={text.importScore} tone="score" onClick={() => openImport(space)}><Plus /></FloatingActionButton>
           : <FloatingActionButton label={text.newSetlist} tone="setlist" onClick={() => openCreateSetlist(space)}><Plus /></FloatingActionButton>}
-    </>
+    </div>
   );
 }
