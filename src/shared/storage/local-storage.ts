@@ -1,7 +1,8 @@
-import { log } from './logger';
+import { log } from '../lib/logger';
+import type { LocalStorageKey } from './storage-name';
 
 /** localStorage can throw (private mode, quota, disabled storage); callers just get the fallback. */
-export function readStored<T>(key: string, fallback: T): T {
+export function readStored<T>(key: LocalStorageKey, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     return raw === null ? fallback : (JSON.parse(raw) as T);
@@ -10,7 +11,7 @@ export function readStored<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeStored(key: string, value: unknown) {
+export function writeStored(key: LocalStorageKey, value: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch (error) {

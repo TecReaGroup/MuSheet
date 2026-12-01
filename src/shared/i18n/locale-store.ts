@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { LOCAL_STORAGE_KEY } from '../storage/storage-name';
 
 export type Locale = 'zh-CN' | 'en';
 
@@ -18,7 +19,7 @@ export const useLocaleStore = create<LocaleState>()(persist(
     locale: BROWSER_LOCALE,
     setLocale: locale => set({ locale }),
   }),
-  { name: 'musheet.locale', version: 1 },
+  { name: LOCAL_STORAGE_KEY.locale, version: 1 },
 ));
 
 export function useLocale(): Locale {

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "MuSheet",
+  "short_name": "MuSheet",
+  "description": "乐谱库与演出阅读器",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f9fafb",
+  "theme_color": "#f9fafb",
+  "categories": ["music", "productivity"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "icons": [
+    { "src": "/icon/favicon.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/icon/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "曲库", "url": "/library", "icons": [{ "src": "/icon/app-icon-512.png", "sizes": "512x512" }] },
+    { "name": "团队", "url": "/team", "icons": [{ "src": "/icon/app-icon-512.png", "sizes": "512x512" }] }
+  ]
+}

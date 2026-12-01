@@ -15,6 +15,8 @@ export function RequireSession() {
   const location = useLocation();
   const text = useText(COMMON_TEXT);
 
+  // A restored session keeps the app usable offline; an expired cookie is caught by the first 401.
+  if (session.data) return <Outlet />;
   if (session.isPending) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-canvas">
@@ -30,9 +32,6 @@ export function RequireSession() {
       </div>
     );
   }
-  if (!session.data) {
-    const state: LoginRedirectState = { from: `${location.pathname}${location.search}` };
-    return <Navigate to="/login" replace state={state} />;
-  }
-  return <Outlet />;
+  const state: LoginRedirectState = { from: `${location.pathname}${location.search}` };
+  return <Navigate to="/login" replace state={state} />;
 }

@@ -9,6 +9,7 @@ import { ACCOUNT_TEXT } from '@/feature/account/account-text';
 import { AvatarDialog } from '@/feature/account/avatar-dialog';
 import { ChangePasswordDialog } from '@/feature/account/change-password-dialog';
 import { RenameAccountDialog } from '@/feature/account/rename-account-dialog';
+import { syncAnnotations } from '@/feature/annotation/annotation-outbox';
 import { logout, useSession } from '@/feature/auth/session-api';
 import { describeError } from '@/shared/api/http-client';
 import { useText } from '@/shared/i18n/text';
@@ -61,6 +62,8 @@ export function AccountSection() {
 
   const handleLogout = async () => {
     try {
+      // Unsent edits stay queued under this account if the sync fails, and go out at its next login.
+      await syncAnnotations();
       await logout();
       navigate('/login', { replace: true });
     } catch (error) {

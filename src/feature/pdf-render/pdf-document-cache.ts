@@ -1,4 +1,6 @@
-import { openPdfUrl, pdfFileUrl, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
+import { log, serializeError } from '@/shared/lib/logger';
+import { openPdfBytes, openPdfUrl, pdfFileUrl, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
+import { cachePdf, readCachedPdf } from './pdf-file-store';
 
 const MAX_OPEN_DOCUMENTS = 3;
 
@@ -16,8 +18,20 @@ export interface LoadedPdf {
 
 const openDocuments = new Map<string, Promise<LoadedPdf>>();
 
-async function openLoadedPdf(sha256: string): Promise<LoadedPdf> {
+/** Downloads only on first open; streaming via URL keeps the first page fast, then the full file is kept for offline use. */
+async function openPdfProxy(sha256: string): Promise<PDFDocumentProxy> {
+  const cachedBytes = await readCachedPdf(sha256);
+  if (cachedBytes) return openPdfBytes(cachedBytes);
+
   const proxy = await openPdfUrl(pdfFileUrl(sha256));
+  proxy.getData()
+    .then(bytes => cachePdf(sha256, bytes))
+    .catch(error => log('warn', 'PdfCache', 'Reading PDF bytes for cache failed', { sha256: sha256.slice(0, 12), ...serializeError(error) }));
+  return proxy;
+}
+
+async function openLoadedPdf(sha256: string): Promise<LoadedPdf> {
+  const proxy = await openPdfProxy(sha256);
   const pageSizes = await Promise.all(Array.from({ length: proxy.numPages }, async (_, index) => {
     const page = await proxy.getPage(index + 1);
     const { width, height } = page.getViewport({ scale: 1 });

@@ -1,17 +1,16 @@
-import { readStored, writeStored } from '@/shared/lib/local-storage';
+import { readStored, writeStored } from '@/shared/storage/local-storage';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
-// Per-device by design: two musicians on two tablets keep independent bookmarks.
-const READING_POSITION_KEY = 'musheet.reading-position';
 const MAX_REMEMBERED_PARTS = 300;
 
 export function readSavedPage(partId: string): number | undefined {
-  return readStored<Record<string, number>>(READING_POSITION_KEY, {})[partId];
+  return readStored<Record<string, number>>(LOCAL_STORAGE_KEY.readingPosition, {})[partId];
 }
 
 export function saveReadingPosition(partId: string, page: number) {
-  const positions = readStored<Record<string, number>>(READING_POSITION_KEY, {});
+  const positions = readStored<Record<string, number>>(LOCAL_STORAGE_KEY.readingPosition, {});
   delete positions[partId];
   positions[partId] = page;
   const entries = Object.entries(positions);
-  writeStored(READING_POSITION_KEY, Object.fromEntries(entries.slice(-MAX_REMEMBERED_PARTS)));
+  writeStored(LOCAL_STORAGE_KEY.readingPosition, Object.fromEntries(entries.slice(-MAX_REMEMBERED_PARTS)));
 }

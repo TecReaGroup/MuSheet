@@ -36,10 +36,15 @@ export function issueSessionToken(claim: SessionClaim, now = Date.now()) {
   return `${payload}.${sign(payload)}`;
 }
 
-export function readSessionToken(token: string, now = Date.now()): SessionClaim | undefined {
+export interface VerifiedSessionToken {
+  claim: SessionClaim;
+  expiresAtMs: number;
+}
+
+export function readSessionToken(token: string, now = Date.now()): VerifiedSessionToken | undefined {
   const [userId, epoch, expiresAt, signature] = token.split('.');
   if (!userId || !epoch || !expiresAt || !signature) return undefined;
   const isAuthentic = equalsInConstantTime(signature, sign(`${userId}.${epoch}.${expiresAt}`));
   if (!isAuthentic || Number(expiresAt) <= now) return undefined;
-  return { userId, epoch: Number(epoch) };
+  return { claim: { userId, epoch: Number(epoch) }, expiresAtMs: Number(expiresAt) };
 }

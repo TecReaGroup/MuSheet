@@ -1,18 +1,11 @@
 import type { AnnotationBook, Stroke } from '@contract/api';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { toast } from 'sonner';
-import { requestJson, sendJsonOnUnload } from '@/shared/api/http-client';
-import { defineText, readText } from '@/shared/i18n/text';
-import { log, serializeError } from '@/shared/lib/logger';
+import { requestJson } from '@/shared/api/http-client';
+import { queryClient } from '@/shared/api/query-client';
+import { pendingPagesOf, recordPageEdit, syncAnnotations, type PendingPage } from './annotation-outbox';
 
-const SAVE_DELAY_MS = 800;
 const NO_STROKES: Stroke[] = [];
-
-const ANNOTATION_TEXT = defineText({
-  'zh-CN': { saveFailed: '标注保存失败，请检查网络' },
-  en: { saveFailed: 'Failed to save annotations. Check your connection' },
-});
 
 interface PageHistory {
   past: Stroke[][];
@@ -32,7 +25,7 @@ type PageEdit =
   | { type: 'undo'; page: number }
   | { type: 'redo'; page: number };
 
-type BookAction = { type: 'load'; book: AnnotationBook } | PageEdit;
+type BookAction = { type: 'load'; pages: Record<number, Stroke[]> } | PageEdit;
 
 const EMPTY_HISTORY: PageHistory = { past: [], future: [] };
 
@@ -41,9 +34,10 @@ function withPageStrokes(state: BookState, page: number, strokes: Stroke[], hist
 }
 
 function reduceBook(state: BookState, action: BookAction): BookState {
+  // The cached book loads first and the fresh one follows; once the user draws, a refetch must not overwrite their strokes.
   if (action.type === 'load') {
-    const pages = Object.fromEntries(Object.entries(action.book.pages).map(([page, strokes]) => [Number(page), strokes]));
-    return { loaded: true, pages, history: {} };
+    const hasLocalEdits = Object.keys(state.history).length > 0;
+    return hasLocalEdits ? state : { loaded: true, pages: action.pages, history: {} };
   }
   const current = state.pages[action.page] ?? NO_STROKES;
   const history = state.history[action.page] ?? EMPTY_HISTORY;
@@ -69,56 +63,65 @@ function reduceBook(state: BookState, action: BookAction): BookState {
   }
 }
 
-function pagePath(partId: string, page: number) {
-  return `/api/part/${partId}/annotation/${page}`;
+function annotationBookKey(partId: string) {
+  return ['part', 'annotation', partId] as const;
+}
+
+/** Same rule as the server: per page, the newest edit wins, so unsynced local edits show over older server state. */
+function mergePendingPages(book: AnnotationBook, pending: PendingPage[]): Record<number, Stroke[]> {
+  const pages: Record<number, Stroke[]> = {};
+  const editedAtOf: Record<number, number> = {};
+  for (const [page, view] of Object.entries(book.pages)) {
+    pages[Number(page)] = view.strokes;
+    editedAtOf[Number(page)] = Date.parse(view.editedAt);
+  }
+  for (const entry of pending) {
+    if (Date.parse(entry.editedAt) > (editedAtOf[entry.page] ?? 0)) pages[entry.page] = entry.strokes;
+  }
+  return pages;
 }
 
 /**
- * Per-part annotation state with page-scoped undo/redo. Edits are saved per page after a short
- * idle delay; pending saves are flushed with keepalive when the viewer unmounts.
+ * Per-part annotation state with page-scoped undo/redo. Every edit is queued in the local
+ * outbox at once and synced in the background, so annotating works offline.
  * Mount one instance per part (key the owner by part id).
  */
 export function useAnnotationBook(partId: string) {
   const [state, dispatch] = useReducer(reduceBook, { loaded: false, pages: {}, history: {} });
-  const stateRef = useRef(state);
-  stateRef.current = state;
-  const pendingSaves = useRef(new Map<number, number>());
+  const editedPages = useRef(new Set<number>());
 
+  // Persisted with the query cache, so a part opened before stays readable offline.
   const { data, isError } = useQuery({
-    queryKey: ['part', 'annotation', partId],
+    queryKey: annotationBookKey(partId),
     queryFn: () => requestJson<AnnotationBook>('GET', `/api/part/${partId}/annotation`),
     staleTime: 0,
-    gcTime: 0,
   });
 
   useEffect(() => {
-    if (data && !stateRef.current.loaded) dispatch({ type: 'load', book: data });
-  }, [data]);
+    if (!data) return;
+    let isCurrent = true;
+    void pendingPagesOf(partId).then(pending => isCurrent && dispatch({ type: 'load', pages: mergePendingPages(data, pending) }));
+    return () => { isCurrent = false; };
+  }, [data, partId]);
 
-  const scheduleSave = useCallback((page: number) => {
-    window.clearTimeout(pendingSaves.current.get(page));
-    pendingSaves.current.set(page, window.setTimeout(() => {
-      pendingSaves.current.delete(page);
-      const strokes = stateRef.current.pages[page] ?? NO_STROKES;
-      requestJson<void>('PUT', pagePath(partId, page), { strokes }).catch(error => {
-        log('error', 'Annotation', 'Saving page failed', { page, ...serializeError(error) });
-        toast.error(readText(ANNOTATION_TEXT).saveFailed);
+  useEffect(() => {
+    for (const page of editedPages.current) {
+      const editedPage = { partId, page, strokes: state.pages[page] ?? NO_STROKES, editedAt: new Date().toISOString() };
+      // Keeps the persisted book current, so after the outbox drains an offline reopen still shows this edit.
+      queryClient.setQueryData<AnnotationBook>(annotationBookKey(partId), book => book && {
+        pages: { ...book.pages, [page]: { strokes: editedPage.strokes, editedAt: editedPage.editedAt } },
       });
-    }, SAVE_DELAY_MS));
-  }, [partId]);
-
-  useEffect(() => () => {
-    for (const [page, timer] of pendingSaves.current) {
-      window.clearTimeout(timer);
-      sendJsonOnUnload('PUT', pagePath(partId, page), { strokes: stateRef.current.pages[page] ?? NO_STROKES });
+      void recordPageEdit(editedPage);
     }
-    pendingSaves.current.clear();
-  }, [partId]);
+    editedPages.current.clear();
+  }, [partId, state.pages]);
+
+  useEffect(() => () => void syncAnnotations(), []);
 
   const edit = useCallback((action: PageEdit) => {
+    editedPages.current.add(action.page);
     dispatch(action);
-    scheduleSave(action.page);
-  }, [scheduleSave]);
+  }, []);
 
   return {
     isLoaded: state.loaded,

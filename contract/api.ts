@@ -129,6 +129,8 @@ export type AnnotationTool = Stroke['tool'];
 
 export const annotationPageRequestSchema = z.object({
   strokes: z.array(strokeSchema).max(MAX_STROKES_PER_PAGE),
+  /** When the client made the edit; offline edits arrive late, so the server keeps the newest edit, not the latest arrival. */
+  editedAt: z.iso.datetime(),
 });
 
 export const clientLogRequestSchema = z.object({
@@ -249,9 +251,15 @@ export interface ViewerPart {
   score: ScoreSummary;
 }
 
+export interface AnnotationPageView {
+  /** Empty when the page was cleared; kept so a stale offline edit cannot bring old strokes back. */
+  strokes: Stroke[];
+  editedAt: string;
+}
+
 export interface AnnotationBook {
   /** Keyed by 1-based page number. */
-  pages: Record<string, Stroke[]>;
+  pages: Record<string, AnnotationPageView>;
 }
 
 export interface ApiErrorBody {

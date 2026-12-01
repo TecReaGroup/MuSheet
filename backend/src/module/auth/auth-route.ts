@@ -39,10 +39,9 @@ export function startSession(reply: FastifyReply, account: SessionAccount) {
   writeSessionCookie(reply, issueSessionToken({ userId: account.id, epoch: account.epoch }), Math.floor(appConfig.sessionTtlMs / 1000));
 }
 
-async function findRequestAccount(request: FastifyRequest) {
-  const token = readSessionCookie(request);
-  const claim = token === undefined ? undefined : readSessionToken(token);
-  return claim && resolveSessionAccount(claim);
+// Sliding expiry: a device used at least once per half TTL never has to log in again.
+function needsRenewal(expiresAtMs: number) {
+  return expiresAtMs - Date.now() < appConfig.sessionTtlMs / 2;
 }
 
 function isProtectedPath(path: string) {
@@ -55,9 +54,12 @@ export function installSessionGuard(app: FastifyInstance) {
   app.decorateRequest('sessionAccount', null);
   app.addHook('onRequest', async (request, reply) => {
     if (!isProtectedPath(request.url.split('?')[0])) return;
-    const account = await findRequestAccount(request);
-    if (!account) return reply.code(401).send({ error: 'unauthorized', message: 'Login required' });
+    const cookie = readSessionCookie(request);
+    const token = cookie === undefined ? undefined : readSessionToken(cookie);
+    const account = token && await resolveSessionAccount(token.claim);
+    if (!token || !account) return reply.code(401).send({ error: 'unauthorized', message: 'Login required' });
     request.sessionAccount = account;
+    if (needsRenewal(token.expiresAtMs)) startSession(reply, account);
   });
 }
 

@@ -12,8 +12,8 @@ export async function registerAnnotationRoutes(app: FastifyInstance) {
 
   app.put('/api/part/:id/annotation/:page', async (request, reply) => {
     const { id, page } = annotationPageParamSchema.parse(request.params);
-    const { strokes } = annotationPageRequestSchema.parse(request.body);
-    await saveAnnotationPage(id, visibleSpaceKeys(sessionAccountOf(request)), page, strokes);
+    const { strokes, editedAt } = annotationPageRequestSchema.parse(request.body);
+    await saveAnnotationPage(id, visibleSpaceKeys(sessionAccountOf(request)), page, strokes, new Date(editedAt));
     return reply.code(204).send();
   });
 }

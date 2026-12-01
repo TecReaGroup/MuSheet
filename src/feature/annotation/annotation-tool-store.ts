@@ -1,6 +1,7 @@
 import type { AnnotationTool } from '@contract/api';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
 export const PEN_COLORS = ['#111827', '#dc2626', '#2563eb', '#059669', '#ea580c', '#7c3aed'] as const;
 export const HIGHLIGHTER_COLORS = ['#facc15', '#4ade80', '#60a5fa', '#f472b6'] as const;
@@ -32,7 +33,7 @@ export const useAnnotationToolStore = create<AnnotationToolState>()(persist(
     eraserLevel: 1,
     update: patch => set(patch),
   }),
-  { name: 'musheet.annotation-tool', version: 1 },
+  { name: LOCAL_STORAGE_KEY.annotationTool, version: 1 },
 ));
 
 export function strokeStyleFor(tool: AnnotationTool, state: Pick<AnnotationToolState, 'penColor' | 'highlighterColor' | 'widthLevel'>) {

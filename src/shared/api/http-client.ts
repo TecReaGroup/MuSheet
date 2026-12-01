@@ -97,16 +97,6 @@ export async function uploadBlob<T = void>(path: string, blob: Blob, contentType
   return readResponseBody<T>(await send(path, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob }));
 }
 
-/** Best-effort write that survives page unload (pending annotation saves when leaving the viewer). */
-export function sendJsonOnUnload(method: string, path: string, body: unknown) {
-  void fetch(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    keepalive: true,
-  }).catch(() => undefined);
-}
-
 export function toSearchParams(values: Record<string, string | number | undefined>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {

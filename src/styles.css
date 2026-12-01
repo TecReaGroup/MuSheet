@@ -274,6 +274,28 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-focus;
   }
+
+  /* Installed app: no pull-to-refresh or rubber-band on the page itself, and no text-selection or
+     link callouts on long press, which reads as a web page and fights page-turn gestures. */
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+
+    body {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input,
+    textarea,
+    [contenteditable='true'] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
 }
 
 @utility pb-safe {

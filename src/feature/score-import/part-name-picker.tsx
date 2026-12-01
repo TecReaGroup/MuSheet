@@ -2,19 +2,18 @@ import { useEffect } from 'react';
 import { usePartNameList } from '@/entity/part/part-name-api';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
-import { readStored, writeStored } from '@/shared/lib/local-storage';
+import { readStored, writeStored } from '@/shared/storage/local-storage';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 import { Field } from '@/shared/ui/form-field';
 import { OptionSelect } from '@/shared/ui/option-select';
 
-const LAST_PART_NAME_KEY = 'musheet.last-part-name';
-
 /** Empty until the user has imported once; `PartNamePicker` then fills in the first name of the list. */
 export function lastPartName(): string {
-  return readStored<string>(LAST_PART_NAME_KEY, '');
+  return readStored<string>(LOCAL_STORAGE_KEY.lastPartName, '');
 }
 
 export function rememberPartName(name: string) {
-  writeStored(LAST_PART_NAME_KEY, name);
+  writeStored(LOCAL_STORAGE_KEY.lastPartName, name);
 }
 
 interface PartNamePickerProps {

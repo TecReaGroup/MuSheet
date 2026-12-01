@@ -2,8 +2,9 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { log, serializeError } from '../lib/logger';
 import { ApiError, describeError } from './http-client';
+import { QUERY_CACHE_MAX_AGE_MS } from './query-persister';
 
-const STALE_TIME_MS = 30_000;
+const STALE_TIME_MS = 5 * 60_000;
 
 // Every entity's query keys start with one of these roots; any library mutation can
 // affect the others (e.g. deleting a score changes setlist counts), so they refresh together.
@@ -24,9 +25,15 @@ export const queryClient: QueryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: STALE_TIME_MS,
+      // Queries dropped from memory also drop from the persisted cache, so they must live as long as it does.
+      gcTime: QUERY_CACHE_MAX_AGE_MS,
+      // navigator.onLine is unreliable on a LAN (online but the server is down): always try, then fall back to cached data.
+      networkMode: 'offlineFirst',
       retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2,
       refetchOnWindowFocus: false,
     },
+    // Library edits are not queued offline; failing at once beats a dialog stuck on a paused mutation.
+    mutations: { networkMode: 'always' },
   },
   queryCache: new QueryCache({
     onError: error => {

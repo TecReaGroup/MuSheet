@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -27,7 +28,7 @@ export const usePreferenceStore = create<PreferenceState>()(persist(
     update: patch => set(patch),
   }),
   {
-    name: 'musheet.preference',
+    name: LOCAL_STORAGE_KEY.preference,
     version: 2,
     // v1 stored the removed half-page turn mode under `pageTurn`.
     migrate: persisted => {

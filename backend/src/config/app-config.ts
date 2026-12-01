@@ -20,9 +20,8 @@ const configFileSchema = z.object({
 const environmentSchema = z.object({
   NODE_ENV: z.string().default('development'),
   DATABASE_URL: z.string().min(1).default(LOCAL_DATABASE_URL),
-  // Lowercase keys mirror the admin's .env exactly (`account = root`).
-  account: z.string().trim().min(1),
-  password: z.string().min(1),
+  ROOT_ACCOUNT: z.string().trim().min(1),
+  ROOT_PASSWORD: z.string().min(1),
 });
 
 function readEnvironment() {
@@ -51,7 +50,7 @@ function loadAppConfig() {
     dataDir,
     maxUploadBytes: file.storage.max_upload_mb * BYTES_PER_MB,
     logLevel: file.log.level,
-    admin: { account: environment.account, password: environment.password },
+    admin: { account: environment.ROOT_ACCOUNT, password: environment.ROOT_PASSWORD },
     sessionTtlMs: file.auth.session_days * MS_PER_DAY,
   };
 }

@@ -1,6 +1,7 @@
 import type { SortKey, SortOrder } from '@contract/api';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
 export interface SortState {
   sort: SortKey;
@@ -30,5 +31,5 @@ export const useLibrarySortStore = create<LibrarySortState>()(persist(
       return collection === 'score' ? { score: next } : { setlist: next };
     }),
   }),
-  { name: 'musheet.library-sort', version: 1 },
+  { name: LOCAL_STORAGE_KEY.librarySort, version: 1 },
 ));

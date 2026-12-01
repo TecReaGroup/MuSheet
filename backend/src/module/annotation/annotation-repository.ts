@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, lt } from 'drizzle-orm';
 import type { AnnotationBook, Stroke } from '../../../../contract/api';
 import { db } from '../../db/client';
 import { annotationPage, part, pdfFile, score } from '../../db/schema';
@@ -18,26 +18,29 @@ async function requirePageCount(partId: string, spaces: VisibleSpaceKeys) {
 
 export async function getAnnotationBook(partId: string, spaces: VisibleSpaceKeys): Promise<AnnotationBook> {
   await requirePageCount(partId, spaces);
-  const rows = await db.select({ pageNumber: annotationPage.pageNumber, strokes: annotationPage.strokes })
+  const rows = await db.select({ pageNumber: annotationPage.pageNumber, strokes: annotationPage.strokes, editedAt: annotationPage.updatedAt })
     .from(annotationPage)
     .where(eq(annotationPage.partId, partId));
-  return { pages: Object.fromEntries(rows.map(row => [String(row.pageNumber), row.strokes])) };
+  return {
+    pages: Object.fromEntries(rows.map(row => [String(row.pageNumber), { strokes: row.strokes, editedAt: row.editedAt.toISOString() }])),
+  };
 }
 
-/** Replaces one page's strokes; an empty list removes the row so blank pages cost nothing. */
-export async function saveAnnotationPage(partId: string, spaces: VisibleSpaceKeys, pageNumber: number, strokes: Stroke[]) {
+/**
+ * Replaces one page's strokes unless the stored page was edited later (last edit wins).
+ * Cleared pages keep an empty row as a tombstone carrying the edit time.
+ */
+export async function saveAnnotationPage(partId: string, spaces: VisibleSpaceKeys, pageNumber: number, strokes: Stroke[], editedAt: Date) {
   const pageCount = await requirePageCount(partId, spaces);
   if (pageNumber > pageCount) throw new HttpError(400, 'page_out_of_range', `Part has ${pageCount} pages`);
 
-  const pageKey = and(eq(annotationPage.partId, partId), eq(annotationPage.pageNumber, pageNumber));
-  if (strokes.length === 0) {
-    await db.delete(annotationPage).where(pageKey);
-    return;
-  }
+  // A client clock running ahead would otherwise make its edit unbeatable by everyone else.
+  const trustedEditedAt = new Date(Math.min(editedAt.getTime(), Date.now()));
   await db.insert(annotationPage)
-    .values({ partId, pageNumber, strokes })
+    .values({ partId, pageNumber, strokes, updatedAt: trustedEditedAt })
     .onConflictDoUpdate({
       target: [annotationPage.partId, annotationPage.pageNumber],
-      set: { strokes, updatedAt: new Date() },
+      set: { strokes, updatedAt: trustedEditedAt },
+      setWhere: lt(annotationPage.updatedAt, trustedEditedAt),
     });
 }

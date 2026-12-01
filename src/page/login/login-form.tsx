@@ -1,5 +1,6 @@
 import { ArrowRight, CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
+import { syncAnnotations } from '@/feature/annotation/annotation-outbox';
 import { login } from '@/feature/auth/session-api';
 import { describeError } from '@/shared/api/http-client';
 import { useText } from '@/shared/i18n/text';
@@ -23,6 +24,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     setLoginError(null);
     try {
       await login({ account, password });
+      void syncAnnotations();
       onLoggedIn();
     } catch (error) {
       setLoginError(error);

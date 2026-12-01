@@ -26,7 +26,7 @@ export async function readLibraryStat(): Promise<LibraryStatView> {
       (select count(*)::int from ${setlist} where ${setlist.spaceKey} <> ${TEAM_SPACE_KEY}) as personal_setlist_count,
       (select count(*)::int from ${setlist} where ${setlist.spaceKey} = ${TEAM_SPACE_KEY}) as team_setlist_count,
       (select count(*)::int from ${part}) as part_count,
-      (select count(*)::int from ${annotationPage}) as annotated_page_count,
+      (select count(*)::int from ${annotationPage} where jsonb_array_length(${annotationPage.strokes}) > 0) as annotated_page_count,
       (select count(*)::int from ${pdfFile}) as pdf_file_count,
       (select coalesce(sum(${pdfFile.byteSize}), 0)::float8 from ${pdfFile}) as pdf_byte_size
   `);

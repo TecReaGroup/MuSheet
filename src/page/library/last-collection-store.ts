@@ -2,6 +2,7 @@ import type { Space } from '@contract/api';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { LibraryCollection } from '@/feature/library-search/sort-store';
+import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
 interface LastCollectionState {
   bySpace: Record<Space, LibraryCollection>;
@@ -14,5 +15,5 @@ export const useLastCollectionStore = create<LastCollectionState>()(persist(
     bySpace: { personal: 'score', team: 'score' },
     remember: (space, collection) => set(state => ({ bySpace: { ...state.bySpace, [space]: collection } })),
   }),
-  { name: 'musheet.library-last-collection', version: 1 },
+  { name: LOCAL_STORAGE_KEY.libraryLastCollection, version: 1 },
 ));
