@@ -46,8 +46,9 @@ export function Dialog({ open, onOpenChange, title, description, toolbar, childr
             </DialogPrimitive.Close>
           </div>
           {toolbar && <div className="px-6 pb-3 pt-2 sm:px-8">{toolbar}</div>}
-          {/* Right padding is 8px short of the header's: the thin-scroll gutter fills the rest, keeping edges aligned. */}
-          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pl-6 pr-4 sm:pl-8 sm:pr-6">{children}</div>
+          {/* Right padding is 8px short of the header's: the thin-scroll gutter fills the rest, keeping edges aligned.
+              Without a footer the body is the sheet's last row, so it clears the home indicator itself. */}
+          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pl-6 pr-4 last:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pl-8 sm:pr-6 sm:last:pb-7">{children}</div>
           {footer && <div className="flex justify-end gap-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-7">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

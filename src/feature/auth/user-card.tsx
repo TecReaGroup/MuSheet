@@ -6,6 +6,22 @@ import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { useSession } from './session-api';
 
+/** Compact account entry for headers where the sidebar `UserCard` is not shown. */
+export function UserAvatarLink({ to, className }: { to: string; className?: string }) {
+  const session = useSession().data;
+  if (!session) return null;
+
+  return (
+    <NavLink
+      to={to}
+      aria-label={session.account}
+      className={cn('shrink-0 rounded-full outline-none transition-transform active:scale-95 focus-visible:ring-3 focus-visible:ring-focus/40 motion-reduce:transform-none', className)}
+    >
+      <UserAvatar account={session.account} avatar={session.avatar} className="size-9 text-sm" />
+    </NavLink>
+  );
+}
+
 export function UserCard({ to }: { to: string }) {
   const session = useSession().data;
   const roleText = useText(USER_ROLE_TEXT);

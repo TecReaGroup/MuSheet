@@ -24,7 +24,7 @@ export function ViewerBottomBar({ visible, onAnnotate, onToggleMetronome }: View
     <footer
       onPointerDown={event => event.stopPropagation()}
       className={cn(
-        'pointer-events-none absolute bottom-0 left-0 z-20 flex items-center gap-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-all duration-200',
+        'pointer-events-none absolute bottom-0 left-0 z-20 flex items-center gap-2 pr-6 pl-[max(1.5rem,env(safe-area-inset-left))] pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-all duration-200',
         visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 [&_*]:pointer-events-none!',
       )}
     >

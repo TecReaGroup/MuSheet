@@ -36,7 +36,7 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0',
       )}
     >
-      <div className="flex h-14 items-center gap-1 px-2">
+      <div className="flex h-14 items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
         <BackButton fallback={backFallback} />
 
         <div className="flex min-w-0 flex-1 justify-center">

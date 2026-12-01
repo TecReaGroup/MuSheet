@@ -1,4 +1,4 @@
-import { House, Library, Settings, UsersRound, type LucideIcon } from 'lucide-react';
+import { House, Library, UsersRound, type LucideIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { UserCard } from '@/feature/auth/user-card';
 import { defineText, useText } from '@/shared/i18n/text';
@@ -9,11 +9,11 @@ import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
 import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
 
-type NavKey = 'home' | 'library' | 'team' | 'setting';
+type NavKey = 'home' | 'library' | 'team';
 
 const NAV_TEXT = defineText<Record<NavKey, string>>({
-  'zh-CN': { home: '首页', library: '曲库', team: '团队', setting: '设置' },
-  en: { home: 'Home', library: 'Library', team: 'Team', setting: 'Settings' },
+  'zh-CN': { home: '首页', library: '曲库', team: '团队' },
+  en: { home: 'Home', library: 'Library', team: 'Team' },
 });
 
 interface NavItem {
@@ -23,13 +23,14 @@ interface NavItem {
   end: boolean;
 }
 
-const CONTENT_NAV_ITEMS: NavItem[] = [
+const SETTING_PATH = '/setting';
+
+// Settings is reached from the account card (sidebar) or the avatar in each page header (mobile), not from the nav.
+const NAV_ITEMS: NavItem[] = [
   { key: 'home', to: '/', icon: House, end: true },
   { key: 'library', to: '/library', icon: Library, end: false },
   { key: 'team', to: '/team', icon: UsersRound, end: false },
 ];
-const SETTING_NAV_ITEM: NavItem = { key: 'setting', to: '/setting', icon: Settings, end: false };
-const NAV_ITEMS = [...CONTENT_NAV_ITEMS, SETTING_NAV_ITEM];
 
 function SidebarNav() {
   const text = useText(NAV_TEXT);
@@ -37,9 +38,9 @@ function SidebarNav() {
     <Sidebar>
       <Wordmark className="px-2 text-[32px]" />
       <nav className="mt-8 flex flex-1 flex-col gap-1">
-        {CONTENT_NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} to={to} label={text[key]} icon={icon} end={end} />)}
+        {NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} to={to} label={text[key]} icon={icon} end={end} />)}
         <div className="mb-2 mt-auto">
-          <UserCard to={SETTING_NAV_ITEM.to} />
+          <UserCard to={SETTING_PATH} />
         </div>
       </nav>
     </Sidebar>

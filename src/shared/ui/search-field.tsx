@@ -25,11 +25,11 @@ export function SearchField({ value, onChange, placeholder, ref, hint, className
         value={value}
         onChange={event => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-fg md:text-body outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
       />
       {value
         ? (
-            <button type="button" onClick={() => onChange('')} aria-label={text.clearSearch} className="mr-2 rounded-tag p-1 text-fg-subtle hover:bg-muted hover:text-fg">
+            <button type="button" onClick={() => onChange('')} aria-label={text.clearSearch} className="mr-1 rounded-tag p-2 text-fg-subtle hover:bg-muted hover:text-fg">
               <X className="size-4" />
             </button>
           )

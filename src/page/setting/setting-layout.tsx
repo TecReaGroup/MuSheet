@@ -1,10 +1,11 @@
-import { Navigate, NavLink, type RouteObject } from 'react-router';
+import { Navigate, useMatch, type RouteObject } from 'react-router';
 import { useText } from '@/shared/i18n/text';
-import { cn } from '@/shared/lib/class-name';
-import { BackLink } from '@/shared/ui/back-button';
+import { DESKTOP_QUERY, useMediaQuery } from '@/shared/lib/use-media-query';
+import { BackButton, BackLink } from '@/shared/ui/back-button';
 import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
 import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
+import { SettingGroup, SettingLinkRow } from './setting-group';
 import { SETTING_SECTIONS, useVisibleSettingSections } from './setting-section';
 import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
 
@@ -28,28 +29,33 @@ function SettingSidebar() {
   );
 }
 
+/** Mobile only: the section list goes back to where settings was opened from, a section goes back to the list. */
 function SettingTopBar() {
+  const isSectionList = useMatch(SETTING_ROOT) !== null;
+  return (
+    <div className="sticky top-0 z-30 border-b border-border bg-canvas/85 pt-safe backdrop-blur-lg md:hidden">
+      <div className="px-2 py-2"><BackButton fallback={isSectionList ? EXIT_TO : SETTING_ROOT} /></div>
+    </div>
+  );
+}
+
+function SectionList() {
   const text = useText(SETTING_TEXT);
   const sections = useVisibleSettingSections();
   return (
-    <div className="sticky top-0 z-30 border-b border-border bg-canvas/85 pt-safe backdrop-blur-lg md:hidden">
-      <div className="px-2 pt-2"><BackLink to={EXIT_TO} /></div>
-      <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3 pt-2 scrollbar-none">
-        {sections.map(({ key }) => (
-          <NavLink
-            key={key}
-            to={`${SETTING_ROOT}/${key}`}
-            className={({ isActive }) => cn(
-              'shrink-0 rounded-tag px-3.5 py-1.5 text-sm font-medium transition-colors',
-              isActive ? 'bg-score-soft text-score' : 'text-fg-muted hover:bg-muted hover:text-fg',
-            )}
-          >
-            {text.section[key]}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    <>
+      <h1 className="mb-4 px-1 pt-6 text-[28px] font-bold leading-tight tracking-tight text-fg-title">{text.setting}</h1>
+      <SettingGroup>
+        {sections.map(({ key, icon: Icon }) => <SettingLinkRow key={key} to={key} icon={<Icon />} title={text.section[key]} />)}
+      </SettingGroup>
+    </>
   );
+}
+
+/** Desktop lists the sections in the sidebar, so the index opens the first one; mobile shows the list as its own page. */
+function SettingIndex() {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  return isDesktop ? <Navigate to={SETTING_SECTIONS[0].key} replace /> : <SectionList />;
 }
 
 function SectionHeading({ sectionKey }: { sectionKey: SettingSectionKey }) {
@@ -77,7 +83,7 @@ export const SETTING_ROUTE: RouteObject = {
   path: SETTING_ROOT,
   element: <SettingLayout />,
   children: [
-    { index: true, element: <Navigate to={SETTING_SECTIONS[0].key} replace /> },
+    { index: true, element: <SettingIndex /> },
     ...SETTING_SECTIONS.map(({ key, Content }) => ({
       path: key,
       element: (

@@ -2,18 +2,32 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type PointerActivationConstraint,
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { KeyboardEventHandler, ReactNode } from 'react';
 import { COMMON_TEXT } from '../i18n/common-text';
 import { useText } from '../i18n/text';
 import { cn } from '../lib/class-name';
+
+const LONG_PRESS_MS = 250;
+const LONG_PRESS_TOLERANCE_PX = 5;
+const DRAG_HANDLE_SELECTOR = '[data-drag-handle]';
+
+const LONG_PRESS_CONSTRAINT: PointerActivationConstraint = { delay: LONG_PRESS_MS, tolerance: LONG_PRESS_TOLERANCE_PX };
+
+/** The grip starts a drag at once; anywhere else on the row needs a long press so taps and scrolls still work. */
+const ROW_DRAG_OPTIONS = {
+  activationConstraint: LONG_PRESS_CONSTRAINT,
+  bypassActivationConstraint: ({ event }: { event: Event }) => event.target instanceof Element && event.target.closest(DRAG_HANDLE_SELECTOR) !== null,
+};
 
 interface SortableListProps<T> {
   items: T[];
@@ -22,10 +36,12 @@ interface SortableListProps<T> {
   renderItem: (item: T, index: number, dragHandle: ReactNode) => ReactNode;
 }
 
-/** Vertical list reordered by a drag handle, so tapping the row itself still opens it. */
+/** Vertical list reordered by its drag handle or by long-pressing a row; a plain tap still opens the row. */
 export function SortableList<T>({ items, getId, onReorder, renderItem }: SortableListProps<T>) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // NOTE: Touch needs TouchSensor, not PointerSensor: only it can cancel native scrolling after a long press.
+    useSensor(MouseSensor, ROW_DRAG_OPTIONS),
+    useSensor(TouchSensor, ROW_DRAG_OPTIONS),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const ids = items.map(getId);
@@ -63,12 +79,15 @@ export function SortableRowCard({ dragHandle, children }: { dragHandle: ReactNod
 function SortableRow({ id, children }: { id: string; children: (dragHandle: ReactNode) => ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   const text = useText(COMMON_TEXT);
+  // Keyboard drag stays on the handle so Enter on the row's own buttons keeps its meaning.
+  const { onKeyDown, ...pressListeners } = listeners ?? {};
   const handle = (
     <button
       type="button"
       ref={setActivatorNodeRef}
       {...attributes}
-      {...listeners}
+      onKeyDown={onKeyDown as KeyboardEventHandler | undefined}
+      data-drag-handle
       aria-label={text.dragToReorder}
       className="relative flex h-10 w-7 touch-none cursor-grab items-center justify-center rounded-tag text-fg-subtle hover:bg-muted active:cursor-grabbing"
     >
@@ -78,8 +97,9 @@ function SortableRow({ id, children }: { id: string; children: (dragHandle: Reac
   return (
     <li
       ref={setNodeRef}
+      {...pressListeners}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn('relative', isDragging && 'z-10 opacity-90 [&>*]:shadow-float')}
+      className={cn('relative select-none [-webkit-touch-callout:none]', isDragging && 'z-10 opacity-90 [&>*]:shadow-float')}
     >
       {children(handle)}
     </li>

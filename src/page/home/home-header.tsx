@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { UserAvatarLink } from '@/feature/auth/user-card';
 import { useText } from '@/shared/i18n/text';
 import { PageHeader } from '@/shared/ui/page-header';
 import { SearchField } from '@/shared/ui/search-field';
@@ -35,7 +36,7 @@ export function HomeHeader({ query, onQueryChange }: HomeHeaderProps) {
   const inputRef = useSearchShortcut();
 
   return (
-    <PageHeader title={text.title}>
+    <PageHeader title={text.title} actions={<UserAvatarLink to="/setting" className="md:hidden" />}>
       <SearchField
         ref={inputRef}
         className="h-12"

@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { useScoreList } from '@/entity/score/score-api';
 import { useSetlistList } from '@/entity/setlist/setlist-api';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
+import { UserAvatarLink } from '@/feature/auth/user-card';
 import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
 import { SortMenu } from '@/feature/library-search/sort-menu';
@@ -102,6 +103,7 @@ export function LibraryPage({ space }: { space: Space }) {
           <PageHeader
             title={text.title[space]}
             subtitle={<LibraryCounts space={space} />}
+            actions={<UserAvatarLink to="/setting" className="md:hidden" />}
             className="mb-0 pb-6"
           >
             <div className="flex flex-col gap-3 sm:flex-row">

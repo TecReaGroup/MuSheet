@@ -57,7 +57,7 @@ export function TeamAddButton({ collection }: { collection: LibraryCollection })
   return (
     <>
       <FloatingActionButton label={copy.title} tone={collection} onClick={() => setIsChoosing(true)}><Plus /></FloatingActionButton>
-      <Dialog open={isChoosing} onOpenChange={setIsChoosing} title={copy.title} className="pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-7">
+      <Dialog open={isChoosing} onOpenChange={setIsChoosing} title={copy.title}>
         <div className="space-y-3">
           <SourceOption
             icon={<LibraryBig />}
