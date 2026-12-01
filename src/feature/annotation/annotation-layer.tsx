@@ -1,7 +1,7 @@
 import { MAX_POINTS_PER_STROKE, type Stroke } from '@contract/api';
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { cn } from '@/shared/lib/class-name';
-import { strokeStyleFor, useAnnotationToolStore } from './annotation-tool-store';
+import { ERASER_RADII_PX, strokeStyleFor, useAnnotationToolStore } from './annotation-tool-store';
 import { findStrokeAt, paintStrokes } from './stroke-render';
 
 type Point = Stroke['points'][number];
@@ -28,6 +28,8 @@ interface ActiveGesture {
 let stylusDetected = false;
 
 const NO_PRESSURE = 0.5;
+// The live and committed canvases must blend with the page identically, or a stroke changes colour on release.
+const PAGE_BLEND_STYLE = 'mix-blend-multiply dark:mix-blend-normal';
 
 export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationLayerProps) {
   const baseCanvas = useRef<HTMLCanvasElement>(null);
@@ -36,7 +38,8 @@ export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationL
   const strokesRef = useRef(strokes);
   strokesRef.current = strokes;
 
-  useEffect(() => {
+  // Layout effect: strokes must land in the same frame as the PDF bitmap they belong to.
+  useLayoutEffect(() => {
     if (baseCanvas.current) paintStrokes(baseCanvas.current, strokes, width, height);
   }, [strokes, width, height]);
 
@@ -58,7 +61,8 @@ export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationL
   };
 
   const eraseAt = ([x, y]: Point) => {
-    const index = findStrokeAt(strokesRef.current, x * width, y * height, width, height);
+    const radius = ERASER_RADII_PX[useAnnotationToolStore.getState().eraserLevel];
+    const index = findStrokeAt(strokesRef.current, x * width, y * height, radius, width, height);
     if (index >= 0) drawing?.onErase(index);
   };
 
@@ -116,11 +120,11 @@ export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationL
 
   return (
     <div className="pointer-events-none absolute inset-0">
-      <canvas ref={baseCanvas} style={{ width, height }} className="absolute inset-0 mix-blend-multiply dark:mix-blend-normal" />
+      <canvas ref={baseCanvas} style={{ width, height }} className={cn('absolute inset-0', PAGE_BLEND_STYLE)} />
       <canvas
         ref={liveCanvas}
         style={{ width, height }}
-        className={cn('absolute inset-0 touch-none', drawing && 'pointer-events-auto cursor-crosshair')}
+        className={cn('absolute inset-0 touch-none', PAGE_BLEND_STYLE, drawing && 'pointer-events-auto cursor-crosshair')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

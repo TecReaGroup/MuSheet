@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { log, serializeError } from '@/shared/lib/logger';
 import { pagePixelWidth, renderPageBitmap } from './page-bitmap-cache';
 import type { LoadedPdf } from './pdf-document-cache';
@@ -10,13 +11,15 @@ interface PdfPageProps {
   height: number;
   /** Zoom factor the backing store should be sharp for; CSS size stays width×height. */
   zoom: number;
+  /** Called synchronously after a bitmap lands, so overlays can commit in the same frame. */
+  onPaint: (pageNumber: number) => void;
 }
 
 /**
  * Paints a cached page bitmap. The previous bitmap stays visible until the new one is ready,
  * so zoom re-renders and prefetched page turns never flash white.
  */
-export function PdfPage({ pdf, pageNumber, width, height, zoom }: PdfPageProps) {
+export function PdfPage({ pdf, pageNumber, width, height, zoom, onPaint }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pixelWidth = pagePixelWidth(width, height, zoom);
 
@@ -29,14 +32,14 @@ export function PdfPage({ pdf, pageNumber, width, height, zoom }: PdfPageProps) 
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
-        canvas.dataset.painted = '';
+        // Without flushSync the overlay would commit a frame later and briefly mismatch the bitmap.
+        flushSync(() => onPaint(pageNumber));
       })
       .catch(error => log('error', 'PdfRender', 'Rendering page failed', { pageNumber, ...serializeError(error) }));
     return () => { cancelled = true; };
-  }, [pdf, pageNumber, pixelWidth]);
+  }, [pdf, pageNumber, pixelWidth, onPaint]);
 
-  // `data-painted` is set on first draw outside React, so only that paint fades in; later bitmaps swap in place.
-  return <canvas ref={canvasRef} style={{ width, height }} className="block bg-white opacity-0 transition-opacity duration-200 data-painted:opacity-100" />;
+  return <canvas ref={canvasRef} style={{ width, height }} className="block bg-white" />;
 }
 
 /** Warms the bitmap cache for a page that is about to be shown. */

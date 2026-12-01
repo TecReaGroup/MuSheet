@@ -1,10 +1,10 @@
 import type { PartView, ScoreSummary } from '@contract/api';
-import { ChevronDown, ChevronLeft, Ellipsis, ListMusic } from 'lucide-react';
+import { ChevronDown, Ellipsis, ListMusic } from 'lucide-react';
 import { usePreferenceStore } from '@/feature/preference/preference-store';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
-import { useGoBack } from '@/shared/lib/use-go-back';
+import { BackButton } from '@/shared/ui/back-button';
 import { IconButton } from '@/shared/ui/button';
 import { Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger } from '@/shared/ui/menu';
 import { VIEWER_TEXT } from './viewer-text';
@@ -20,8 +20,10 @@ interface ViewerTopBarProps {
   onOpenSetlist?: () => void;
 }
 
+// The title trigger is ~3px taller below than the 40px icon button, so this offset lines both menus up just under the bar.
+const MORE_MENU_OFFSET = 9;
+
 export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFallback, setlistName, onSwitchPart, onOpenSetlist }: ViewerTopBarProps) {
-  const goBack = useGoBack(backFallback);
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
   const { nightScore, twoPageView, update } = usePreferenceStore();
@@ -30,12 +32,12 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
     <header
       onPointerDown={event => event.stopPropagation()}
       className={cn(
-        'pt-safe absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/90 backdrop-blur transition-all duration-200',
+        'pt-safe absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/80 shadow-faint backdrop-blur-xl backdrop-saturate-150 transition-all duration-200',
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0',
       )}
     >
       <div className="flex h-14 items-center gap-1 px-2">
-        <IconButton label={commonText.back} onClick={goBack}><ChevronLeft /></IconButton>
+        <BackButton fallback={backFallback} />
 
         <div className="flex min-w-0 flex-1 justify-center">
           <Menu>
@@ -61,12 +63,12 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
           </Menu>
         </div>
 
-        {onOpenSetlist && <IconButton label={commonText.setlist} onClick={onOpenSetlist}><ListMusic /></IconButton>}
+        {onOpenSetlist && <IconButton label={commonText.setlist} className="text-fg-quiet" onClick={onOpenSetlist}><ListMusic /></IconButton>}
         <Menu>
           <MenuTrigger asChild>
-            <IconButton label={commonText.more}><Ellipsis /></IconButton>
+            <IconButton label={commonText.more} className="text-fg-quiet"><Ellipsis /></IconButton>
           </MenuTrigger>
-          <MenuContent>
+          <MenuContent sideOffset={MORE_MENU_OFFSET}>
             {isSpreadAvailable && (
               <MenuCheckItem checked={twoPageView} onCheckedChange={checked => update({ twoPageView: checked })}>{text.twoPageView}</MenuCheckItem>
             )}

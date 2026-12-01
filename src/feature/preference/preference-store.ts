@@ -11,7 +11,6 @@ interface PreferenceState {
   theme: ThemePreference;
   /** Only takes effect when the screen is wide enough to fit two pages at full height. */
   twoPageView: boolean;
-  tapZones: boolean;
   nightScore: boolean;
   nextPageKeys: string[];
   previousPageKeys: string[];
@@ -22,7 +21,6 @@ export const usePreferenceStore = create<PreferenceState>()(persist(
   set => ({
     theme: 'system',
     twoPageView: true,
-    tapZones: true,
     nightScore: false,
     nextPageKeys: DEFAULT_NEXT_PAGE_KEYS,
     previousPageKeys: DEFAULT_PREVIOUS_PAGE_KEYS,

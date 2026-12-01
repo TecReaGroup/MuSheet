@@ -4,7 +4,7 @@ import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Button, IconButton } from '@/shared/ui/button';
-import { HIGHLIGHTER_COLORS, PEN_COLORS, PEN_WIDTHS, useAnnotationToolStore, type DrawingTool, type WidthLevel } from './annotation-tool-store';
+import { HIGHLIGHTER_COLORS, PEN_COLORS, useAnnotationToolStore, type DrawingTool, type SizeLevel } from './annotation-tool-store';
 import type { AnnotationBookHandle } from './use-annotation-book';
 
 const TOOLBAR_TEXT = defineText({
@@ -17,6 +17,7 @@ const TOOLBAR_TEXT = defineText({
     done: '完成',
     color: (color: string) => `颜色 ${color}`,
     width: (level: number) => `粗细 ${level}`,
+    eraserSize: (level: number) => `橡皮大小 ${level}`,
   },
   en: {
     pen: 'Pen',
@@ -27,6 +28,7 @@ const TOOLBAR_TEXT = defineText({
     done: 'Done',
     color: (color: string) => `Color ${color}`,
     width: (level: number) => `Width ${level}`,
+    eraserSize: (level: number) => `Eraser size ${level}`,
   },
 });
 
@@ -44,8 +46,29 @@ function ToolToggle({ active, label, onClick, children }: { active: boolean; lab
   );
 }
 
+const SIZE_LEVELS: SizeLevel[] = [0, 1, 2];
+
+function SizePicker({ selected, labelFor, onSelect }: { selected: SizeLevel; labelFor: (level: number) => string; onSelect: (level: SizeLevel) => void }) {
+  return (
+    <div className="flex items-center gap-1">
+      {SIZE_LEVELS.map(level => (
+        <button
+          key={level}
+          type="button"
+          aria-label={labelFor(level + 1)}
+          aria-pressed={level === selected}
+          onClick={() => onSelect(level)}
+          className={cn('flex size-8 items-center justify-center rounded-tag', level === selected ? 'bg-muted' : 'hover:bg-muted/60')}
+        >
+          <span className="rounded-full bg-fg" style={{ width: 4 + level * 4, height: 4 + level * 4 }} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function AnnotationToolbar({ book, page, onDone }: AnnotationToolbarProps) {
-  const { tool, penColor, highlighterColor, widthLevel, update } = useAnnotationToolStore();
+  const { tool, penColor, highlighterColor, widthLevel, eraserLevel, update } = useAnnotationToolStore();
   const colors = tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
   const activeColor = tool === 'highlighter' ? highlighterColor : penColor;
   const selectTool = (next: DrawingTool) => update({ tool: next });
@@ -67,37 +90,30 @@ export function AnnotationToolbar({ book, page, onDone }: AnnotationToolbarProps
           {text.done}
         </Button>
       </div>
-      {tool !== 'eraser' && (
-        <div className="mt-1.5 flex items-center gap-2 border-t border-border px-1.5 pt-2">
-          <div className="flex flex-1 items-center gap-1.5">
-            {colors.map(color => (
-              <button
-                key={color}
-                type="button"
-                aria-label={text.color(color)}
-                aria-pressed={color === activeColor}
-                onClick={() => update(tool === 'highlighter' ? { highlighterColor: color } : { penColor: color })}
-                className={cn('size-7 rounded-full border-2 transition-transform', color === activeColor ? 'scale-110 border-fg' : 'border-transparent')}
-                style={{ backgroundColor: color }}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            {PEN_WIDTHS.map((_, level) => (
-              <button
-                key={level}
-                type="button"
-                aria-label={text.width(level + 1)}
-                aria-pressed={level === widthLevel}
-                onClick={() => update({ widthLevel: level as WidthLevel })}
-                className={cn('flex size-8 items-center justify-center rounded-tag', level === widthLevel ? 'bg-muted' : 'hover:bg-muted/60')}
-              >
-                <span className="rounded-full bg-fg" style={{ width: 4 + level * 4, height: 4 + level * 4 }} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="mt-1.5 flex items-center gap-2 border-t border-border px-1.5 pt-2">
+        {tool === 'eraser'
+          ? (
+            <div className="ml-auto"><SizePicker selected={eraserLevel} labelFor={text.eraserSize} onSelect={level => update({ eraserLevel: level })} /></div>
+          )
+          : (
+            <>
+              <div className="flex flex-1 items-center gap-1.5">
+                {colors.map(color => (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={text.color(color)}
+                    aria-pressed={color === activeColor}
+                    onClick={() => update(tool === 'highlighter' ? { highlighterColor: color } : { penColor: color })}
+                    className={cn('size-7 rounded-full border-2 transition-transform', color === activeColor ? 'scale-110 border-swatch-ring' : 'border-transparent')}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+              <SizePicker selected={widthLevel} labelFor={text.width} onSelect={level => update({ widthLevel: level })} />
+            </>
+          )}
+      </div>
     </div>
   );
 }

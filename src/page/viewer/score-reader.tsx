@@ -34,13 +34,12 @@ import { useElementSize } from '@/shared/lib/use-element-size';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { PageStage } from './page-stage';
+import { PageTurnButton } from './page-turn-button';
 import { ViewerBottomBar } from './viewer-bottom-bar';
 import { ViewerTopBar } from './viewer-top-bar';
 import { VIEWER_TEXT } from './viewer-text';
 
-const PAGE_INDICATOR_MS = 1500;
 const ZOOM_RENDER_DELAY_MS = 200;
-const TAP_ZONE_RATIO = 1 / 3;
 
 export interface SetlistContext {
   setlist: SetlistDetail;
@@ -74,12 +73,10 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   const stageRef = useRef<HTMLDivElement>(null);
   const box = useElementSize(stageRef);
   const [page, setPage] = useState(initialPage);
-  const [isChromeVisible, setIsChromeVisible] = useState(true);
+  const [isChromeVisible, setIsChromeVisible] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isMetronomeOpen, setIsMetronomeOpen] = useState(false);
   const [isSetlistOpen, setIsSetlistOpen] = useState(false);
-  const [isIndicatorVisible, setIsIndicatorVisible] = useState(false);
-  const indicatorTimer = useRef(0);
 
   const pageCount = pdf?.pageSizes.length ?? part.pageCount;
   const currentSize = pdf?.pageSizes[page - 1];
@@ -93,13 +90,6 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   useEffect(() => {
     saveReadingPosition(part.id, page);
   }, [part.id, page]);
-
-  const flashIndicator = () => {
-    setIsIndicatorVisible(true);
-    window.clearTimeout(indicatorTimer.current);
-    indicatorTimer.current = window.setTimeout(() => setIsIndicatorVisible(false), PAGE_INDICATOR_MS);
-  };
-  useEffect(() => () => window.clearTimeout(indicatorTimer.current), []);
 
   const goToSetlistItem = useCallback((targetIndex: number, startPage: number | 'last') => {
     if (!setlistContext) return;
@@ -124,10 +114,8 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   };
 
   const gesture = useViewerGesture(stageRef, {
-    onTap: xRatio => {
-      if (preference.tapZones && xRatio < TAP_ZONE_RATIO) turn('previous');
-      else if (preference.tapZones && xRatio > 1 - TAP_ZONE_RATIO) turn('next');
-      else if (!isEditing) setIsChromeVisible(visible => !visible);
+    onTap: () => {
+      if (!isEditing) setIsChromeVisible(visible => !visible);
     },
     onSwipe: direction => turn(direction),
   });
@@ -144,7 +132,6 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
     if (result === 'before-start') return goToNeighbourSong(-1);
     setPage(result);
     gesture.resetZoom();
-    flashIndicator();
   }
 
   usePageTurnKeys(() => turn('next'), () => turn('previous'));
@@ -181,7 +168,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             transform={gesture.transform}
             renderZoom={renderZoom}
             isNightScore={preference.nightScore}
-            strokesFor={page => book.strokesOf(page)}
+            strokesFor={page => (book.isSettled ? book.strokesOf(page) : undefined)}
             drawingFor={page => (isEditing && book.isLoaded ? {
               onStroke: stroke => book.addStroke(page, stroke),
               onErase: index => book.removeStroke(page, index),
@@ -201,7 +188,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
       <ViewerTopBar
         score={score}
         part={part}
-        visible={isChromeVisible || isEditing}
+        visible={isChromeVisible && !isEditing}
         isSpreadAvailable={isSpreadAvailable}
         backFallback={setlistContext ? `/setlist/${setlistContext.setlist.id}` : `/score/${score.id}`}
         setlistName={setlistContext?.setlist.name}
@@ -216,25 +203,19 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
           </div>
         )
         : (
-          <ViewerBottomBar
-            visible={isChromeVisible}
-            pageLabel={pageLabel}
-            onPrevious={() => turn('previous')}
-            onNext={() => turn('next')}
-            onAnnotate={startEditing}
-            onToggleMetronome={() => setIsMetronomeOpen(open => !open)}
-          />
+          <>
+            <PageTurnButton visible={isChromeVisible} onPrevious={() => turn('previous')} onNext={() => turn('next')} />
+            <ViewerBottomBar
+              visible={isChromeVisible}
+              onAnnotate={startEditing}
+              onToggleMetronome={() => setIsMetronomeOpen(open => !open)}
+            />
+          </>
         )}
 
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 rounded-full bg-inverse/75 px-3 py-1 text-sm font-medium text-on-inverse tabular-nums transition-opacity duration-300',
-          isIndicatorVisible && !isChromeVisible && !isEditing ? 'opacity-100' : 'opacity-0',
-        )}
-      >
+      <span className="pointer-events-none absolute right-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-sm leading-none font-medium text-fg-subtle tabular-nums select-none">
         {pageLabel}
-      </div>
+      </span>
 
       {isMetronomeOpen && (
         <>
@@ -247,7 +228,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             }}
           />
           <div
-            className={cn('absolute right-3 z-30 left-3 sm:left-auto', isEditing ? 'bottom-36' : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))]')}
+            className={cn('absolute left-3 z-30 right-3 sm:right-auto', isEditing ? 'bottom-36' : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]')}
             onPointerDown={event => event.stopPropagation()}
           >
             <MetronomePanel />

@@ -84,7 +84,7 @@ export function useAnnotationBook(partId: string) {
   stateRef.current = state;
   const pendingSaves = useRef(new Map<number, number>());
 
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ['part', 'annotation', partId],
     queryFn: () => requestJson<AnnotationBook>('GET', `/api/part/${partId}/annotation`),
     staleTime: 0,
@@ -122,6 +122,8 @@ export function useAnnotationBook(partId: string) {
 
   return {
     isLoaded: state.loaded,
+    /** Loaded, or failed for good; the page can be shown either way. */
+    isSettled: state.loaded || isError,
     strokesOf: (page: number) => state.pages[page] ?? NO_STROKES,
     canUndo: (page: number) => (state.history[page]?.past.length ?? 0) > 0,
     canRedo: (page: number) => (state.history[page]?.future.length ?? 0) > 0,

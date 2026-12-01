@@ -46,6 +46,7 @@
   --fg-quiet: #6b7280;
   --fg-subtle: #9ca3af;
   --fg-faint: #d1d5db;
+  --swatch-ring: #b8bcc4;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   /* Required-field marks and "new value" badges: draws the eye without reading as an error. */
@@ -95,6 +96,7 @@
   --fg-quiet: #8b8b94;
   --fg-subtle: #71717a;
   --fg-faint: #3f3f46;
+  --swatch-ring: #a1a1aa;
   --danger: #f87171;
   --danger-soft: #450a0a;
   --notice: #fbbf24;
@@ -144,6 +146,7 @@
   --color-fg-quiet: var(--fg-quiet);
   --color-fg-subtle: var(--fg-subtle);
   --color-fg-faint: var(--fg-faint);
+  --color-swatch-ring: var(--swatch-ring);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-notice: var(--notice);
@@ -160,6 +163,8 @@
 
   --shadow-float: 0 12px 40px rgb(0 0 0 / 0.16);
   --shadow-fab: 0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.12);
+  --shadow-subtle: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.07);
+  --shadow-faint: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 8px rgb(0 0 0 / 0.04);
 
   /* Between Tailwind's sm (14px) and base (16px): body copy and secondary lines of list rows. */
   --text-body: 15px;

@@ -1,5 +1,5 @@
 import { BPM_MAX, BPM_MIN } from '@contract/api';
-import { Minus, Pause, Play, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { defineText, useText } from '@/shared/i18n/text';
 import { useHoldRepeat } from '@/shared/lib/use-hold-repeat';
 import { Button, IconButton } from '@/shared/ui/button';
@@ -43,22 +43,21 @@ export function MetronomePanel() {
   const text = useText(METRONOME_TEXT);
 
   return (
-    <section aria-label={text.metronome} className="w-full animate-rise-in rounded-panel border border-border bg-surface/95 p-4 shadow-float backdrop-blur sm:w-80">
+    <section aria-label={text.metronome} className="w-full animate-rise-in rounded-panel border border-border bg-surface/95 p-3 shadow-float backdrop-blur sm:w-72">
       <div className="flex items-center justify-between">
-        <IconButton label={text.slower} variant="secondary" className="size-11 touch-none" {...decrease}><Minus /></IconButton>
+        <IconButton label={text.slower} variant="secondary" className="size-10 touch-none" {...decrease}><Minus /></IconButton>
         <div className="text-center">
-          <div className="text-[56px] font-semibold leading-none tracking-tight tabular-nums">{bpm}</div>
+          <div className="text-[46px] font-semibold leading-none tracking-tight tabular-nums">{bpm}</div>
           <div className="mt-1 text-xs text-fg-subtle">BPM · {tempoMarking(bpm)}</div>
         </div>
-        <IconButton label={text.faster} variant="secondary" className="size-11 touch-none" {...increase}><Plus /></IconButton>
+        <IconButton label={text.faster} variant="secondary" className="size-10 touch-none" {...increase}><Plus /></IconButton>
       </div>
 
-      <Slider className="mt-4" label={text.tempo} value={bpm} min={BPM_MIN} max={BPM_MAX} onChange={setBpm} />
+      <Slider className="mt-3" label={text.tempo} value={bpm} min={BPM_MIN} max={BPM_MAX} onChange={setBpm} />
 
-      <div className="mt-4 flex gap-2">
-        <Button variant="secondary" className="flex-1" onClick={tap}>Tap</Button>
-        <Button variant={isPlaying ? 'danger' : 'primary'} className="flex-[2]" onClick={toggle}>
-          {isPlaying ? <Pause /> : <Play />}
+      <div className="mt-3 flex gap-2">
+        <Button variant="secondary" size="sm" className="h-10 flex-1" onClick={tap}>Tap</Button>
+        <Button variant={isPlaying ? 'danger' : 'primary'} size="sm" className="h-10 flex-1" onClick={toggle}>
           {isPlaying ? text.stop : text.start}
         </Button>
       </div>

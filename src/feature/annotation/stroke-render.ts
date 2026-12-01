@@ -4,7 +4,6 @@ import { getStroke } from 'perfect-freehand';
 const HIGHLIGHTER_ALPHA = 0.35;
 // Pointer Events report exactly 0.5 when the device has no pressure sensor (mouse, most fingers).
 const NO_PRESSURE_VALUE = 0.5;
-const ERASER_RADIUS_PX = 12;
 
 function hasRealPressure(stroke: Stroke) {
   return stroke.points.some(([, , pressure]) => pressure !== NO_PRESSURE_VALUE);
@@ -56,11 +55,11 @@ export function paintStrokes(canvas: HTMLCanvasElement, strokes: Stroke[], width
   for (const stroke of strokes) paintStroke(context, stroke, width, height);
 }
 
-/** Index of the topmost stroke within eraser reach of a point given in CSS pixels, or -1. */
-export function findStrokeAt(strokes: Stroke[], x: number, y: number, width: number, height: number) {
+/** Index of the topmost stroke within `radius` of a point, all in CSS pixels, or -1. */
+export function findStrokeAt(strokes: Stroke[], x: number, y: number, radius: number, width: number, height: number) {
   for (let index = strokes.length - 1; index >= 0; index -= 1) {
     const stroke = strokes[index]!;
-    const reach = ERASER_RADIUS_PX + (stroke.width * width) / 2;
+    const reach = radius + (stroke.width * width) / 2;
     const hit = stroke.points.some(([pointX, pointY]) => Math.hypot(pointX * width - x, pointY * height - y) <= reach);
     if (hit) return index;
   }

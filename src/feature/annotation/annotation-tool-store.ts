@@ -8,15 +8,18 @@ export const HIGHLIGHTER_COLORS = ['#facc15', '#4ade80', '#60a5fa', '#f472b6'] a
 // Widths are fractions of page width so a mark keeps its size at any zoom or screen.
 export const PEN_WIDTHS = [0.0018, 0.003, 0.005] as const;
 const HIGHLIGHTER_WIDTH_FACTOR = 5;
+// Eraser reach is in screen pixels: it follows the finger, not the page.
+export const ERASER_RADII_PX = [6, 12, 24] as const;
 
-export type WidthLevel = 0 | 1 | 2;
+export type SizeLevel = 0 | 1 | 2;
 export type DrawingTool = AnnotationTool | 'eraser';
 
 interface AnnotationToolState {
   tool: DrawingTool;
   penColor: string;
   highlighterColor: string;
-  widthLevel: WidthLevel;
+  widthLevel: SizeLevel;
+  eraserLevel: SizeLevel;
   update: (patch: Partial<Omit<AnnotationToolState, 'update'>>) => void;
 }
 
@@ -26,6 +29,7 @@ export const useAnnotationToolStore = create<AnnotationToolState>()(persist(
     penColor: PEN_COLORS[1],
     highlighterColor: HIGHLIGHTER_COLORS[0],
     widthLevel: 1,
+    eraserLevel: 1,
     update: patch => set(patch),
   }),
   { name: 'musheet.annotation-tool', version: 1 },
