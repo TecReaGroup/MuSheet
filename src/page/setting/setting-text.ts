@@ -6,7 +6,6 @@ interface SettingText {
   setting: string;
   section: Record<SettingSectionKey, string>;
   theme: string;
-  themeSystem: string;
   themeLight: string;
   themeDark: string;
   interfaceLanguage: string;
@@ -29,7 +28,6 @@ export const SETTING_TEXT = defineText<SettingText>({
     setting: '设置',
     section: { account: '账号', general: '通用', appearance: '外观', server: '服务器', about: '关于' },
     theme: '主题',
-    themeSystem: '自动',
     themeLight: '浅色',
     themeDark: '深色',
     interfaceLanguage: '界面语言',
@@ -50,7 +48,6 @@ export const SETTING_TEXT = defineText<SettingText>({
     setting: 'Settings',
     section: { account: 'Account', general: 'General', appearance: 'Appearance', server: 'Server', about: 'About' },
     theme: 'Theme',
-    themeSystem: 'Auto',
     themeLight: 'Light',
     themeDark: 'Dark',
     interfaceLanguage: 'Language',

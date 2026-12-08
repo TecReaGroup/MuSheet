@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, Github, Info, Languages, Monitor, Moon, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { BookOpen, ExternalLink, Github, Info, Languages, Moon, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -9,6 +9,7 @@ import { usePreferenceStore, type ThemePreference } from '@/feature/preference/p
 import { UserAdminPanel } from '@/feature/user-admin/user-admin-panel';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
+import { useDeviceTier } from '@/shared/lib/device-tier';
 import { buttonStyle } from '@/shared/ui/button';
 import { AppIcon, Wordmark } from '@/shared/ui/logo';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
@@ -23,6 +24,8 @@ const REPOSITORY_URL = 'https://github.com/TecReaGroup/MuSheet';
 function AppearanceSection() {
   const { theme, twoPageView, update } = usePreferenceStore(useShallow(({ theme, twoPageView, update }) => ({ theme, twoPageView, update })));
   const text = useText(SETTING_TEXT);
+  // Phones are held in portrait, where two pages never fit side by side.
+  const canShowTwoPages = useDeviceTier() !== 'phone';
   return (
     <SettingGroup>
       <SettingRow
@@ -34,14 +37,13 @@ function AppearanceSection() {
             value={theme}
             onChange={nextTheme => update({ theme: nextTheme })}
             options={[
-              { value: 'system', label: text.themeSystem, icon: <Monitor /> },
               { value: 'light', label: text.themeLight, icon: <Sun /> },
               { value: 'dark', label: text.themeDark, icon: <Moon /> },
             ]}
           />
         )}
       />
-      <SettingRow icon={<BookOpen />} title={text.twoPageView} description={text.twoPageViewDescription} control={<Switch label={text.twoPageView} checked={twoPageView} onChange={nextTwoPageView => update({ twoPageView: nextTwoPageView })} />} />
+      {canShowTwoPages && <SettingRow icon={<BookOpen />} title={text.twoPageView} description={text.twoPageViewDescription} control={<Switch label={text.twoPageView} checked={twoPageView} onChange={nextTwoPageView => update({ twoPageView: nextTwoPageView })} />} />}
     </SettingGroup>
   );
 }

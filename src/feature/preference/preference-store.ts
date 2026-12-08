@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { LOCAL_STORAGE_KEY } from '@/shared/storage/storage-name';
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type ThemePreference = 'light' | 'dark';
 
 // Bluetooth page-turn pedals present themselves as keyboards; these cover the common factory presets.
 export const DEFAULT_NEXT_PAGE_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' '];
@@ -19,7 +19,7 @@ interface PreferenceState {
 
 export const usePreferenceStore = create<PreferenceState>()(persist(
   set => ({
-    theme: 'system',
+    theme: 'light',
     twoPageView: true,
     nextPageKeys: DEFAULT_NEXT_PAGE_KEYS,
     previousPageKeys: DEFAULT_PREVIOUS_PAGE_KEYS,
@@ -27,11 +27,11 @@ export const usePreferenceStore = create<PreferenceState>()(persist(
   }),
   {
     name: LOCAL_STORAGE_KEY.preference,
-    version: 3,
-    // v1 stored the removed half-page turn mode under `pageTurn`; v2 the night-score toggle now implied by the dark theme.
+    version: 4,
+    // v1 stored the removed half-page turn mode under `pageTurn`; v2 the night-score toggle now implied by the dark theme; v3 allowed the removed `system` theme.
     migrate: persisted => {
       const { pageTurn: _pageTurn, nightScore: _nightScore, ...rest } = persisted as Record<string, unknown>;
-      return rest as unknown as PreferenceState;
+      return { ...rest, theme: rest.theme === 'dark' ? 'dark' : 'light' } as unknown as PreferenceState;
     },
   },
 ));
