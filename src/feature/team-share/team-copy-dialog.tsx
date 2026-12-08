@@ -5,7 +5,7 @@ import { copyScoresToTeam, useScoreList } from '@/entity/score/score-api';
 import { copySetlistsToTeam, useSetlistList } from '@/entity/setlist/setlist-api';
 import { describeError } from '@/shared/api/http-client';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
-import { defineText, readText, useText } from '@/shared/i18n/text';
+import { defineText, useText } from '@/shared/i18n/text';
 import { log, serializeError } from '@/shared/lib/logger';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { Button } from '@/shared/ui/button';
@@ -19,14 +19,12 @@ const TEAM_COPY_TEXT = defineText({
     scoreDescription: '把选中的乐谱复制一份到团队。之后两边各自修改，互不影响；个人标注不会带过去',
     scoreSearch: '搜索我的乐谱',
     scoreEmpty: '你的曲库里还没有乐谱',
-    scoreCopied: (count: number) => `已导入 ${count} 份乐谱到团队`,
     scoreMergeOne: (title: string) => `团队里已有《${title}》，导入后会合并到这份乐谱`,
     scoreMergeMany: (count: number) => `团队里已有其中 ${count} 份乐谱，导入后会合并到对应乐谱`,
     setlistTitle: '从我的曲库导入谱单',
     setlistDescription: '谱单和其中的乐谱会一起复制到团队，之后两边各自修改，互不影响',
     setlistSearch: '搜索我的谱单',
     setlistEmpty: '你的曲库里还没有谱单',
-    setlistCopied: (count: number) => `已导入 ${count} 个谱单到团队`,
     submit: '导入',
     submitMany: (count: number) => `导入 ${count} 项`,
   },
@@ -35,14 +33,12 @@ const TEAM_COPY_TEXT = defineText({
     scoreDescription: 'Copies the selected scores into Team. The copies are edited independently; personal annotations stay private.',
     scoreSearch: 'Search my scores',
     scoreEmpty: 'Your library has no scores yet',
-    scoreCopied: (count: number) => (count === 1 ? 'Imported 1 score into Team' : `Imported ${count} scores into Team`),
     scoreMergeOne: (title: string) => `Team already has "${title}"; it will be merged into that score`,
     scoreMergeMany: (count: number) => `Team already has ${count} of these scores; they will be merged into them`,
     setlistTitle: 'Import setlists from my library',
     setlistDescription: 'Setlists are copied into Team together with their scores; the copies are edited independently.',
     setlistSearch: 'Search my setlists',
     setlistEmpty: 'Your library has no setlists yet',
-    setlistCopied: (count: number) => (count === 1 ? 'Imported 1 setlist into Team' : `Imported ${count} setlists into Team`),
     submit: 'Import',
     submitMany: (count: number) => `Import ${count}`,
   },
@@ -61,8 +57,7 @@ interface CopyDialogFrameProps extends CopyDialogProps {
   tone: 'score' | 'setlist';
   /** Called with the debounced search text; returns the candidates to pick from. */
   useCandidates: (query: string | undefined) => { items: PickItem[]; isPending: boolean };
-  /** Performs the copy and returns the toast to show. */
-  copy: (ids: string[]) => Promise<string>;
+  copy: (ids: string[]) => Promise<unknown>;
   /** Warns about what the copy will do beyond a plain copy, given the current selection. */
   describeSelection?: (ids: string[]) => string | undefined;
 }
@@ -85,7 +80,7 @@ function CopyDialogFrame({ open, onOpenChange, title, description, searchPlaceho
   const submit = async () => {
     setIsCopying(true);
     try {
-      toast.success(await copy(selectedIds));
+      await copy(selectedIds);
       close();
     } catch (error) {
       log('warn', 'TeamShare', 'Copy to team failed', serializeError(error));
@@ -165,7 +160,7 @@ export function TeamScoreCopyDialog(props: CopyDialogProps) {
       emptyMessage={text.scoreEmpty}
       tone="score"
       useCandidates={usePersonalScoreItems}
-      copy={async ids => readText(TEAM_COPY_TEXT).scoreCopied((await copyScoresToTeam(ids)).length)}
+      copy={copyScoresToTeam}
       describeSelection={describeMerge}
     />
   );
@@ -182,7 +177,7 @@ export function TeamSetlistCopyDialog(props: CopyDialogProps) {
       emptyMessage={text.setlistEmpty}
       tone="setlist"
       useCandidates={usePersonalSetlistItems}
-      copy={async ids => readText(TEAM_COPY_TEXT).setlistCopied((await copySetlistsToTeam(ids)).length)}
+      copy={copySetlistsToTeam}
     />
   );
 }

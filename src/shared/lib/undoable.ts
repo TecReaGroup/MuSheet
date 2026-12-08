@@ -5,7 +5,7 @@ import { COMMON_TEXT } from '../i18n/common-text';
 import { readText } from '../i18n/text';
 import { log, serializeError } from './logger';
 
-const UNDO_WINDOW_MS = 1000;
+const UNDO_WINDOW_MS = 2500;
 
 interface UndoableAction {
   message: string;
@@ -28,7 +28,7 @@ queryClient.getQueryCache().subscribe(event => {
 });
 
 /**
- * Destructive actions apply instantly and offer "Undo" instead of a confirm dialog.
+ * Destructive actions apply instantly and offer a brief "Undo" as a safety net after any confirmation.
  * If the page is closed inside the window the action is simply never committed — the safe direction.
  */
 export function runUndoable({ message, hide, commit, refresh }: UndoableAction) {

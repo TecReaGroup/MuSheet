@@ -17,6 +17,11 @@ interface DialogProps {
   className?: string;
 }
 
+// Radix focuses the close button on open and the trigger on close, drawing a focus ring nobody asked for
+function preventFocusRing(event: Event) {
+  event.preventDefault();
+}
+
 /** Bottom sheet on phones, centered card from `sm` up — one component, layout decided by CSS. */
 export function Dialog({ open, onOpenChange, title, description, toolbar, children, footer, className }: DialogProps) {
   const text = useText(COMMON_TEXT);
@@ -25,6 +30,8 @@ export function Dialog({ open, onOpenChange, title, description, toolbar, childr
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
+          onOpenAutoFocus={preventFocusRing}
+          onCloseAutoFocus={preventFocusRing}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel bg-surface shadow-float outline-none',
             'data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in',

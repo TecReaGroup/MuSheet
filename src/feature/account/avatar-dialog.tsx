@@ -53,10 +53,7 @@ export function AvatarDialog({ session, open, onOpenChange }: AvatarDialogProps)
   const saveCrop = async (image: HTMLImageElement, crop: SquareCrop) => {
     try {
       uploadImage.mutate(await cropAvatarImage(image, crop), {
-        onSuccess: () => {
-          toast.success(readText(ACCOUNT_TEXT).avatarUpdated);
-          changeOpen(false);
-        },
+        onSuccess: () => changeOpen(false),
       });
     } catch (error) {
       reportUnreadableImage(error);

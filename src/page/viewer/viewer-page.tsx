@@ -2,7 +2,7 @@ import { FileWarning } from 'lucide-react';
 import { useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useViewerPart } from '@/entity/part/part-api';
-import { useSetlistDetail } from '@/entity/setlist/setlist-api';
+import { markSetlistOpened, useSetlistDetail } from '@/entity/setlist/setlist-api';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
 import { useMetronomeStore } from '@/feature/metronome/metronome-store';
 import { useAllowTabletLandscape } from '@/feature/orientation-lock/orientation-guard';
@@ -11,6 +11,7 @@ import { clampPage } from '@/feature/page-turn/view-position';
 import { useWakeLock } from '@/feature/performance-mode/use-wake-lock';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
+import { log } from '@/shared/lib/logger';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { ScoreReader, type SetlistContext } from './score-reader';
@@ -40,6 +41,12 @@ export function ViewerPage() {
 
   // Leaving the viewer silences the metronome; moving between songs keeps it running.
   useEffect(() => () => useMetronomeStore.getState().stop(), []);
+
+  // Playing a setlist straight from a list never passes its detail page, so the visit is recorded here too.
+  useEffect(() => {
+    if (!setlistId) return;
+    markSetlistOpened(setlistId).catch(error => log('warn', 'Viewer', 'Marking setlist opened failed', { message: String(error) }));
+  }, [setlistId]);
 
   const part = viewer.data?.score.parts.find(candidate => candidate.id === partId);
   const isWaitingForSetlist = Boolean(setlistId) && setlist.isPending;

@@ -5,6 +5,7 @@ import { useImportDialogStore } from '@/feature/score-import/import-dialog-store
 import { ImportScoreDialog } from '@/feature/score-import/import-score-dialog';
 import { isImportableFile } from '@/feature/score-import/prepare-pdf';
 import { CreateSetlistDialog } from '@/feature/setlist-edit/create-setlist-dialog';
+import { DeletionPromptHost } from '@/shared/ui/confirm-dialog';
 
 /** Dropping PDFs or images anywhere in the app opens the import dialog, targeting the library of the content on screen. */
 function useGlobalPdfDrop() {
@@ -37,6 +38,7 @@ export function RootLayout() {
       <Outlet />
       <ImportScoreDialog />
       <CreateSetlistDialog />
+      <DeletionPromptHost />
     </>
   );
 }

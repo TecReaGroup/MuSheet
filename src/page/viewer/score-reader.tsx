@@ -2,8 +2,8 @@ import type { PartView, ScoreSummary, SetlistDetail, ViewerPart } from '@contrac
 import { FileWarning } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
 import { partKey } from '@/entity/part/part-api';
+import { rememberLastPart } from '@/entity/score/open-score';
 import { markScoreOpened, useUpdateScore } from '@/entity/score/score-api';
 import { AnnotationToolbar } from '@/feature/annotation/annotation-toolbar';
 import { useAnnotationBook } from '@/feature/annotation/use-annotation-book';
@@ -19,14 +19,14 @@ import {
 } from '@/feature/page-turn/view-position';
 import { prefetchPdfPage } from '@/feature/pdf-render/pdf-page';
 import { usePdfDocument } from '@/feature/pdf-render/use-pdf-document';
-import { findPlayableIndex, preferredPart, viewerPath } from '@/feature/performance-mode/setlist-route';
+import { findPlayableIndex, preferredPart, rememberSetlistPosition, viewerPath } from '@/feature/performance-mode/setlist-route';
 import { SetlistDrawer } from '@/feature/performance-mode/setlist-drawer';
 import { usePreferenceStore } from '@/feature/preference/preference-store';
 import { isPointerReservedForDrawing } from '@/feature/annotation/drawing-pointer-arbiter';
 import { useViewerGesture, type TurnDirection } from '@/feature/viewer-gesture/use-viewer-gesture';
 import { queryClient } from '@/shared/api/query-client';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
-import { readText, useText } from '@/shared/i18n/text';
+import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { log } from '@/shared/lib/logger';
 import { useElementSize } from '@/shared/lib/use-element-size';
@@ -91,6 +91,15 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
     saveReadingPosition(part.id, page);
   }, [part.id, page]);
 
+  useEffect(() => {
+    rememberLastPart(score.id, part.id);
+  }, [score.id, part.id]);
+
+  const setlistId = setlistContext?.setlist.id;
+  useEffect(() => {
+    if (setlistId) rememberSetlistPosition(setlistId, score.id);
+  }, [setlistId, score.id]);
+
   const goToSetlistItem = useCallback((targetIndex: number, startPage: number | 'last') => {
     if (!setlistContext) return;
     const target = setlistContext.setlist.scores[targetIndex];
@@ -104,12 +113,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   const goToNeighbourSong = (direction: 1 | -1) => {
     if (!setlistContext) return;
     const targetIndex = findPlayableIndex(setlistContext.setlist.scores, setlistContext.index, direction);
-    if (targetIndex < 0) {
-      const viewerText = readText(VIEWER_TEXT);
-      toast(direction === 1 ? viewerText.lastInSetlist : viewerText.firstInSetlist, { duration: 1500 });
-      return;
-    }
-    if (direction === 1) toast(readText(VIEWER_TEXT).upNext(setlistContext.setlist.scores[targetIndex]!.title), { duration: 2000 });
+    if (targetIndex < 0) return;
     goToSetlistItem(targetIndex, direction === 1 ? 1 : 'last');
   };
 

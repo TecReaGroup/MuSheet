@@ -12,6 +12,10 @@ export const LOCAL_STORAGE_KEY = {
   /** Per device by design: two musicians on two tablets keep independent bookmarks. */
   readingPosition: 'musheet.reading-position',
   lastPartName: 'musheet.last-part-name',
+  /** Per device, like reading positions: each musician reopens a score on their own part. */
+  lastPart: 'musheet.last-part',
+  /** The song each setlist was left on, so tapping it in a list resumes there. */
+  setlistPosition: 'musheet.setlist-position',
 } as const;
 
 /** One IndexedDB database per store, so each schema evolves on its own. */

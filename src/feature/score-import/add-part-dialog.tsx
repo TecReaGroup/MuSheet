@@ -1,9 +1,8 @@
 import type { ScoreSummary } from '@contract/api';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useAddPart } from '@/entity/part/part-api';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
-import { defineText, readText, useText } from '@/shared/i18n/text';
+import { defineText, useText } from '@/shared/i18n/text';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { lastPartName, PartNamePicker, rememberPartName } from './part-name-picker';
@@ -14,12 +13,10 @@ const ADD_PART_TEXT = defineText({
   'zh-CN': {
     title: '添加声部',
     description: (scoreTitle: string) => `为《${scoreTitle}》添加另一份分谱`,
-    added: (part: string) => `已添加${part}声部`,
   },
   en: {
     title: 'Add part',
     description: (scoreTitle: string) => `Add another part to "${scoreTitle}"`,
-    added: (part: string) => `Added the ${part} part`,
   },
 });
 
@@ -46,7 +43,6 @@ export function AddPartDialog({ score, open, onOpenChange }: AddPartDialogProps)
     addPart.mutate({ pdfSha256: upload.pdf.sha256, partName }, {
       onSuccess: () => {
         rememberPartName(partName);
-        toast.success(readText(ADD_PART_TEXT).added(partName));
         close();
       },
     });

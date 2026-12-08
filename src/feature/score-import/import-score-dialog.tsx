@@ -1,7 +1,5 @@
 import type { ScoreSummary } from '@contract/api';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
 import { useShallow } from 'zustand/react/shallow';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { importScore, useScoreList } from '@/entity/score/score-api';
@@ -9,7 +7,7 @@ import { useTitleSuggestions } from '@/entity/score/title-suggestion';
 import { describeError } from '@/shared/api/http-client';
 import { invalidateLibrary } from '@/shared/api/query-client';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
-import { defineText, readText, useText } from '@/shared/i18n/text';
+import { defineText, useText } from '@/shared/i18n/text';
 import { log, serializeError } from '@/shared/lib/logger';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
@@ -21,7 +19,6 @@ import { PdfUploadField } from './pdf-upload-field';
 import { titleFromImportSource } from './prepare-pdf';
 import { usePdfUpload } from './use-pdf-upload';
 
-const IMPORT_TOAST_DURATION_MS = 1000;
 const IMPORT_FORM_ID = 'musheet-import-score';
 
 const IMPORT_TEXT = defineText({
@@ -29,15 +26,11 @@ const IMPORT_TEXT = defineText({
     title: '导入乐谱',
     submit: '导入',
     willJoin: (scoreTitle: string) => `已有同名乐谱，将作为新声部加入《${scoreTitle}》`,
-    joined: (scoreTitle: string) => `已作为新声部加入《${scoreTitle}》`,
-    imported: (scoreTitle: string) => `已导入《${scoreTitle}》`,
   },
   en: {
     title: 'Import score',
     submit: 'Import',
     willJoin: (scoreTitle: string) => `A score with this name exists; this will be added as a new part of "${scoreTitle}"`,
-    joined: (scoreTitle: string) => `Added as a new part of "${scoreTitle}"`,
-    imported: (scoreTitle: string) => `Imported "${scoreTitle}"`,
   },
 });
 
@@ -58,7 +51,6 @@ export function ImportScoreDialog() {
   const [partName, setPartName] = useState(lastPartName);
   const [isImporting, setIsImporting] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
-  const navigate = useNavigate();
   const { data: scores = [] } = useScoreList({ space, sort: 'title', order: 'asc' });
   const titleSuggestions = useTitleSuggestions(scores);
   const composerSuggestions = useComposerSuggestions(scores);
@@ -100,14 +92,9 @@ export function ImportScoreDialog() {
     setIsImporting(true);
     setSubmitError(undefined);
     try {
-      const imported = await importScore({ space, title: title.trim(), composer: composer.trim(), pdfSha256: upload.pdf.sha256, partName });
+      await importScore({ space, title: title.trim(), composer: composer.trim(), pdfSha256: upload.pdf.sha256, partName });
       rememberPartName(partName);
       await invalidateLibrary();
-      const importText = readText(IMPORT_TEXT);
-      toast.success(imported.joinedExistingScore ? importText.joined(imported.score.title) : importText.imported(imported.score.title), {
-        duration: IMPORT_TOAST_DURATION_MS,
-        action: { label: readText(COMMON_TEXT).open, onClick: () => navigate(`/view/${imported.partId}`) },
-      });
       closeAndReset();
     } catch (error) {
       log('warn', 'Import', 'Import failed', serializeError(error));

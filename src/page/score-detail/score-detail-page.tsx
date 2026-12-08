@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { deletePart, useReorderParts } from '@/entity/part/part-api';
 import { PartThumbnail } from '@/entity/part/part-thumbnail';
+import { scoreOpenPath } from '@/entity/score/open-score';
 import { removeScoreWithUndo } from '@/entity/score/remove-score';
 import { scoreKey, useScoreDetail } from '@/entity/score/score-api';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
@@ -16,6 +17,7 @@ import { runUndoable } from '@/shared/lib/undoable';
 import { Button, IconButton } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { EntityHeader, EntityPageSkeleton } from '@/shared/ui/entity-header';
+import { confirmDeletion } from '@/shared/ui/confirm-dialog';
 import { SectionHeader } from '@/shared/ui/section-header';
 import { SortableList, SortableRowCard } from '@/shared/ui/sortable-list';
 import { EditScoreDialog } from './edit-score-dialog';
@@ -28,6 +30,10 @@ const SCORE_DETAIL_TEXT = defineText({
     noPartsDescription: '为这份乐谱添加一份 PDF 分谱',
     deletePart: (part: string) => `删除${part}声部`,
     partDeleted: (part: string) => `已删除${part}声部`,
+    confirmDeletePart: (part: string) => `删除${part}声部？`,
+    confirmDeleteScore: (title: string) => `删除《${title}》？`,
+    deletePartCost: '该声部的标注会一起删除',
+    deleteScoreCost: '所有声部和标注会一起删除，并从谱单中移除',
   },
   en: {
     notFound: 'Score not found',
@@ -36,13 +42,19 @@ const SCORE_DETAIL_TEXT = defineText({
     noPartsDescription: 'Add a PDF part to this score.',
     deletePart: (part: string) => `Delete the ${part} part`,
     partDeleted: (part: string) => `Deleted the ${part} part`,
+    confirmDeletePart: (part: string) => `Delete the ${part} part?`,
+    confirmDeleteScore: (title: string) => `Delete "${title}"?`,
+    deletePartCost: 'Its annotations will be deleted too',
+    deleteScoreCost: 'All its parts and annotations will be deleted, and it will be removed from setlists',
   },
 });
 
-function removePartWithUndo(score: ScoreSummary, part: PartView) {
+async function removePartWithUndo(score: ScoreSummary, part: PartView) {
+  const text = readText(SCORE_DETAIL_TEXT);
+  if (!await confirmDeletion({ title: text.confirmDeletePart(part.name), description: text.deletePartCost })) return;
   const key = scoreKey.detail(score.id);
   runUndoable({
-    message: readText(SCORE_DETAIL_TEXT).partDeleted(part.name),
+    message: text.partDeleted(part.name),
     hide: () => queryClient.setQueryData<ScoreSummary>(key, current => current && { ...current, parts: current.parts.filter(item => item.id !== part.id) }),
     commit: () => deletePart(part.id),
     refresh: invalidateLibrary,
@@ -62,7 +74,7 @@ function PartRow({ score, part, dragHandle }: { score: ScoreSummary; part: PartV
           <span className="mt-0.5 block text-caption text-fg-subtle tabular-nums">{commonText.pageCount(part.pageCount)}</span>
         </span>
       </button>
-      <IconButton label={text.deletePart(part.name)} variant="dangerGhost" onClick={() => removePartWithUndo(score, part)}><Trash2 /></IconButton>
+      <IconButton label={text.deletePart(part.name)} variant="dangerGhost" onClick={() => void removePartWithUndo(score, part)}><Trash2 /></IconButton>
     </SortableRowCard>
   );
 }
@@ -86,7 +98,8 @@ export function ScoreDetailPage() {
     reorderParts.mutate(parts.map(part => part.id));
   };
 
-  const deleteScore = () => {
+  const deleteScore = async () => {
+    if (!await confirmDeletion({ title: text.confirmDeleteScore(score.title), description: text.deleteScoreCost })) return;
     navigate(scoreCollectionPath(score.space), { replace: true });
     removeScoreWithUndo(score);
   };
@@ -101,14 +114,14 @@ export function ScoreDetailPage() {
         meta={[`${score.bpm} BPM`, commonText.partCount(score.parts.length)].join(' · ')}
         actions={(
           <>
-            <IconButton label={commonText.delete} variant="dangerGhost" onClick={deleteScore}><Trash2 /></IconButton>
+            <IconButton label={commonText.delete} variant="dangerGhost" onClick={() => void deleteScore()}><Trash2 /></IconButton>
             <IconButton label={commonText.edit} onClick={() => setIsEditing(true)}><Pencil /></IconButton>
           </>
         )}
       />
 
-      {score.parts[0] && (
-        <Button variant="primary" size="lg" className="mb-10 w-full @xl:w-auto @xl:min-w-48" onClick={() => navigate(`/view/${score.parts[0]!.id}`)}>
+      {score.parts.length > 0 && (
+        <Button variant="primary" size="lg" className="mb-10 w-full @xl:w-auto @xl:min-w-48" onClick={() => navigate(scoreOpenPath(score))}>
           <Play fill="currentColor" />
           {commonText.play}
         </Button>

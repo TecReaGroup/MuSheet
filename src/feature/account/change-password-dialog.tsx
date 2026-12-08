@@ -1,8 +1,7 @@
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@contract/api';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
-import { readText, useText } from '@/shared/i18n/text';
+import { useText } from '@/shared/i18n/text';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { Field, TextInput } from '@/shared/ui/form-field';
@@ -30,10 +29,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; on
   const save = () => {
     if (!canSave) return;
     changePassword.mutate({ currentPassword: form.currentPassword, newPassword: form.newPassword }, {
-      onSuccess: () => {
-        toast.success(readText(ACCOUNT_TEXT).passwordChanged);
-        onOpenChange(false);
-      },
+      onSuccess: () => onOpenChange(false),
     });
   };
 

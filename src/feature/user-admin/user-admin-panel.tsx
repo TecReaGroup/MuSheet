@@ -1,12 +1,12 @@
 import { ACCOUNT_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type ManagedUserView } from '@contract/api';
 import { Ellipsis, KeyRound, Trash2, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { UserAvatar } from '@/entity/user/user-avatar';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { readText, useText } from '@/shared/i18n/text';
 import { runUndoable } from '@/shared/lib/undoable';
 import { Button, IconButton } from '@/shared/ui/button';
+import { confirmDeletion } from '@/shared/ui/confirm-dialog';
 import { Dialog } from '@/shared/ui/dialog';
 import { Field, TextInput } from '@/shared/ui/form-field';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/shared/ui/menu';
@@ -14,9 +14,11 @@ import { Skeleton, SkeletonRegion, skeletonKeys } from '@/shared/ui/skeleton';
 import { deleteUser, hideUserFromList, refreshUserList, useCreateUser, useResetUserPassword, useUserList } from './user-admin-api';
 import { USER_ADMIN_TEXT } from './user-admin-text';
 
-function removeUserWithUndo(user: ManagedUserView) {
+async function removeUserWithUndo(user: ManagedUserView) {
+  const text = readText(USER_ADMIN_TEXT);
+  if (!await confirmDeletion({ title: text.confirmDelete(user.account), description: text.deleteCost })) return;
   runUndoable({
-    message: readText(USER_ADMIN_TEXT).deleted(user.account),
+    message: text.deleted(user.account),
     hide: () => hideUserFromList(user.id),
     commit: () => deleteUser(user.id),
     refresh: refreshUserList,
@@ -40,10 +42,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   const create = () => {
     if (!canCreate) return;
     createUser.mutate({ account: account.trim(), password }, {
-      onSuccess: user => {
-        toast.success(readText(USER_ADMIN_TEXT).created(user.account));
-        onOpenChange(false);
-      },
+      onSuccess: () => onOpenChange(false),
     });
   };
 
@@ -84,10 +83,7 @@ function ResetPasswordDialog({ user, onClose }: { user: ManagedUserView | null; 
   const save = () => {
     if (!canSave) return;
     resetPassword.mutate({ userId: user.id, password }, {
-      onSuccess: () => {
-        toast.success(readText(USER_ADMIN_TEXT).resetDone);
-        onClose();
-      },
+      onSuccess: onClose,
     });
   };
 
@@ -141,7 +137,7 @@ function UserRow({ user, onResetPassword }: { user: ManagedUserView; onResetPass
         </MenuTrigger>
         <MenuContent>
           <MenuItem icon={<KeyRound />} onSelect={onResetPassword}>{text.resetPassword}</MenuItem>
-          <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => removeUserWithUndo(user)}>{text.deleteUser}</MenuItem>
+          <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => void removeUserWithUndo(user)}>{text.deleteUser}</MenuItem>
         </MenuContent>
       </Menu>
     </div>

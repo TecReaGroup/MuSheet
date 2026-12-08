@@ -1,7 +1,8 @@
-import { BookOpen, ExternalLink, Github, Info, Languages, Moon, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { BookOpen, ExternalLink, Github, Info, Languages, Moon, Palette, PenLine, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
+import { IS_TOUCH_SCREEN, useAnnotationToolStore } from '@/feature/annotation/annotation-tool-store';
 import { useSession } from '@/feature/auth/session-api';
 import { LibraryStatPanel } from '@/feature/library-stat/library-stat-panel';
 import { LocaleSwitch } from '@/feature/preference/locale-switch';
@@ -16,7 +17,7 @@ import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { Switch } from '@/shared/ui/switch';
 import { AccountSection } from './account-section';
 import { PartNameGroup } from './part-name-section';
-import { SettingGroup, SettingRow } from './setting-group';
+import { SETTING_SWITCH_WIDTH, SettingGroup, SettingRow } from './setting-group';
 import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
 
 const REPOSITORY_URL = 'https://github.com/TecReaGroup/MuSheet';
@@ -48,12 +49,38 @@ function AppearanceSection() {
   );
 }
 
+type DrawingInput = 'pen' | 'finger';
+
+function DrawingInputRow() {
+  const { fingerDraws, update } = useAnnotationToolStore(useShallow(({ fingerDraws, update }) => ({ fingerDraws, update })));
+  const text = useText(SETTING_TEXT);
+  return (
+    <SettingRow
+      icon={<PenLine />}
+      title={text.drawingInput}
+      control={(
+        <SegmentedControl<DrawingInput>
+          label={text.drawingInput}
+          className={SETTING_SWITCH_WIDTH}
+          value={fingerDraws ? 'finger' : 'pen'}
+          onChange={input => update({ fingerDraws: input === 'finger' })}
+          options={[
+            { value: 'pen', label: text.drawingInputPen },
+            { value: 'finger', label: text.drawingInputFinger },
+          ]}
+        />
+      )}
+    />
+  );
+}
+
 function GeneralSection() {
   const text = useText(SETTING_TEXT);
   return (
     <>
       <SettingGroup>
-        <SettingRow icon={<Languages />} title={text.interfaceLanguage} control={<LocaleSwitch label={text.interfaceLanguage} />} />
+        <SettingRow icon={<Languages />} title={text.interfaceLanguage} control={<LocaleSwitch label={text.interfaceLanguage} className={SETTING_SWITCH_WIDTH} />} />
+        {IS_TOUCH_SCREEN && <DrawingInputRow />}
       </SettingGroup>
       <PartNameGroup />
     </>

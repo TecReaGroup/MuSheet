@@ -10,6 +10,8 @@ import { QUERY_PERSIST_OPTIONS } from '@/shared/api/query-persister';
 import { useApplyLocale } from '@/shared/i18n/use-apply-locale';
 import { router } from './router';
 
+const TOAST_DURATION_MS = 2500;
+
 export function App() {
   useApplyTheme();
   useApplyLocale();
@@ -23,7 +25,7 @@ export function App() {
         position="bottom-center"
         offset={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
         mobileOffset={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))', left: 16, right: 16 }}
-        toastOptions={{ className: 'rounded-tag! border-0! bg-inverse! text-on-inverse! text-subhead! shadow-float! [&_[data-button]]:bg-on-inverse/15! [&_[data-button]]:text-on-inverse!' }}
+        toastOptions={{ duration: TOAST_DURATION_MS, className: 'rounded-tag! border-0! bg-inverse! text-on-inverse! text-subhead! shadow-float! [&_[data-button]]:bg-on-inverse/15! [&_[data-button]]:text-on-inverse!' }}
       />
     </PersistQueryClientProvider>
   );

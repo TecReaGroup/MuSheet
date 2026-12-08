@@ -18,12 +18,20 @@ export function useSetlistList(query: ListQuery) {
   });
 }
 
-export function useSetlistDetail(setlistId: string | undefined) {
-  return useQuery({
-    queryKey: setlistKey.detail(setlistId ?? ''),
+function setlistDetailQuery(setlistId: string) {
+  return {
+    queryKey: setlistKey.detail(setlistId),
     queryFn: () => requestJson<SetlistDetail>('GET', `/api/setlist/${setlistId}`),
-    enabled: Boolean(setlistId),
-  });
+  };
+}
+
+export function useSetlistDetail(setlistId: string | undefined) {
+  return useQuery({ ...setlistDetailQuery(setlistId ?? ''), enabled: Boolean(setlistId) });
+}
+
+/** Cached detail when there is one (works offline), else fetched; the viewer then reads the same cache entry. */
+export function loadSetlistDetail(setlistId: string) {
+  return queryClient.ensureQueryData(setlistDetailQuery(setlistId));
 }
 
 export function useCreateSetlist() {

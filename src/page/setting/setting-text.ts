@@ -9,6 +9,9 @@ interface SettingText {
   themeLight: string;
   themeDark: string;
   interfaceLanguage: string;
+  drawingInput: string;
+  drawingInputPen: string;
+  drawingInputFinger: string;
   twoPageView: string;
   twoPageViewDescription: string;
   partName: string;
@@ -16,6 +19,8 @@ interface SettingText {
   partNamePlaceholder: string;
   addPartName: string;
   removePartName: (name: string) => string;
+  confirmRemovePartName: (name: string) => string;
+  removePartNameCost: string;
   partNameExists: string;
   logout: string;
   logoutAction: string;
@@ -31,6 +36,9 @@ export const SETTING_TEXT = defineText<SettingText>({
     themeLight: '浅色',
     themeDark: '深色',
     interfaceLanguage: '界面语言',
+    drawingInput: '书写',
+    drawingInputPen: '触控笔',
+    drawingInputFinger: '手指',
     twoPageView: '双页显示',
     twoPageViewDescription: '横屏时并排显示两页',
     partName: '声部',
@@ -38,6 +46,8 @@ export const SETTING_TEXT = defineText<SettingText>({
     partNamePlaceholder: '新声部名称',
     addPartName: '添加',
     removePartName: name => `删除声部「${name}」`,
+    confirmRemovePartName: name => `删除声部「${name}」？`,
+    removePartNameCost: '所有成员导入时都不能再选它，已有乐谱里的该声部不受影响',
     partNameExists: '已有同名声部',
     logout: '退出登录',
     logoutAction: '退出',
@@ -51,6 +61,9 @@ export const SETTING_TEXT = defineText<SettingText>({
     themeLight: 'Light',
     themeDark: 'Dark',
     interfaceLanguage: 'Language',
+    drawingInput: 'Draw',
+    drawingInputPen: 'Pen',
+    drawingInputFinger: 'Finger',
     twoPageView: 'Two-page view',
     twoPageViewDescription: 'Shows two pages side by side in landscape.',
     partName: 'Parts',
@@ -58,6 +71,8 @@ export const SETTING_TEXT = defineText<SettingText>({
     partNamePlaceholder: 'New part name',
     addPartName: 'Add',
     removePartName: name => `Remove the "${name}" part`,
+    confirmRemovePartName: name => `Remove the "${name}" part?`,
+    removePartNameCost: 'No one can pick it when importing anymore; existing scores keep this part',
     partNameExists: 'A part with this name already exists',
     logout: 'Log out',
     logoutAction: 'Log out',

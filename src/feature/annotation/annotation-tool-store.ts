@@ -11,6 +11,8 @@ export const PEN_WIDTHS = [0.0018, 0.003, 0.005] as const;
 const HIGHLIGHTER_WIDTH_FACTOR = 5;
 // Eraser reach is in screen pixels: it follows the finger, not the page.
 export const ERASER_RADII_PX = [6, 12, 24] as const;
+// A stylus can't be detected before it touches the screen, so any touch screen is offered the finger choice.
+export const IS_TOUCH_SCREEN = navigator.maxTouchPoints > 0;
 
 export type SizeLevel = 0 | 1 | 2;
 export type DrawingTool = AnnotationTool | 'eraser';

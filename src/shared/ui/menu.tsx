@@ -12,7 +12,7 @@ const PANEL_STYLE = 'z-50 min-w-48 origin-(--radix-dropdown-menu-content-transfo
 export function MenuContent({ className, align = 'end', sideOffset = 6, ...props }: ComponentProps<typeof DropdownMenu.Content>) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content align={align} sideOffset={sideOffset} collisionPadding={12} className={cn(PANEL_STYLE, className)} {...props} />
+      <DropdownMenu.Content onCloseAutoFocus={event => event.preventDefault()} align={align} sideOffset={sideOffset} collisionPadding={12} className={cn(PANEL_STYLE, className)} {...props} />
     </DropdownMenu.Portal>
   );
 }

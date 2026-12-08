@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { usePartNameList, useReplacePartNames } from '@/entity/part/part-name-api';
 import { useText } from '@/shared/i18n/text';
 import { Button, IconButton } from '@/shared/ui/button';
+import { confirmDeletion } from '@/shared/ui/confirm-dialog';
 import { TextInput } from '@/shared/ui/form-field';
 import { SettingGroup, SettingIconTile } from './setting-group';
 import { SETTING_TEXT } from './setting-text';
@@ -25,6 +26,11 @@ export function PartNameGroup() {
     setDraft('');
   };
 
+  const removePartName = async (name: string) => {
+    if (!await confirmDeletion({ title: text.confirmRemovePartName(name), description: text.removePartNameCost })) return;
+    replacePartNames.mutate(names.filter(candidate => candidate !== name));
+  };
+
   return (
     <SettingGroup title={text.partName}>
       <p className="px-4 py-3.5 text-caption leading-relaxed text-fg-quiet">{text.partNameDescription}</p>
@@ -33,7 +39,7 @@ export function PartNameGroup() {
           <SettingIconTile><Music /></SettingIconTile>
           <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{name}</span>
           {/* The server keeps at least one name so the import picker is never empty. */}
-          <IconButton label={text.removePartName(name)} variant="dangerGhost" disabled={names.length <= 1} onClick={() => replacePartNames.mutate(names.filter(candidate => candidate !== name))}>
+          <IconButton label={text.removePartName(name)} variant="dangerGhost" disabled={names.length <= 1} onClick={() => void removePartName(name)}>
             <Trash2 />
           </IconButton>
         </div>

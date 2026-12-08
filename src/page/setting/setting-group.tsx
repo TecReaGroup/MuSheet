@@ -2,6 +2,9 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
+// Fits the widest switch label ("简体中文") at every tier, so stacked switches line up on both edges.
+export const SETTING_SWITCH_WIDTH = 'w-48';
+
 export function SettingGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-8">
