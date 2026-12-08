@@ -2,6 +2,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Desktop layout (sidebar, wide headers) needs room and a mouse or trackpad; touch devices of any size,
+   tablets included, keep the phone layout. sm/lg/xl stay width-only, for sizing content to the space.
+   Keep in step with DESKTOP_QUERY in shared/lib/use-media-query.ts. */
+@custom-variant desktop (@media (min-width: 48rem) and (pointer: fine));
+
 /* Brand wordmark only; Latin glyphs, so the file stays ~40KB. */
 @font-face {
   font-family: "Righteous";

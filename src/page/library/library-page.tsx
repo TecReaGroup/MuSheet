@@ -103,7 +103,7 @@ export function LibraryPage({ space }: { space: Space }) {
           <PageHeader
             title={text.title[space]}
             subtitle={<LibraryCounts space={space} />}
-            actions={<UserAvatarLink to="/setting" className="md:hidden" />}
+            actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}
             className="mb-0 pb-6"
           >
             <div className="flex flex-col gap-3 sm:flex-row">

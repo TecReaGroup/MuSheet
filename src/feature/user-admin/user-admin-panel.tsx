@@ -114,6 +114,9 @@ function ResetPasswordDialog({ user, onClose }: { user: ManagedUserView | null; 
 }
 
 const USER_ROW_SKELETON_COUNT = 2;
+const VISIBLE_USER_ROWS = 5;
+// One UserRow: py-3 (1.5rem) around the size-9 avatar (2.25rem), plus the 1px divider between rows.
+const USER_LIST_MAX_HEIGHT = `calc(${VISIBLE_USER_ROWS} * 3.75rem + ${VISIBLE_USER_ROWS - 1}px)`;
 
 function UserRowSkeleton() {
   return (
@@ -160,7 +163,10 @@ export function UserAdminPanel() {
           {text.newUser}
         </Button>
       </div>
-      <div className="divide-y divide-border overflow-hidden rounded-panel border border-border bg-surface">
+      <div
+        className="thin-scroll divide-y divide-border overflow-y-auto overscroll-contain rounded-panel border border-border bg-surface"
+        style={{ maxHeight: USER_LIST_MAX_HEIGHT }}
+      >
         {users.isPending && (
           <SkeletonRegion className="divide-y divide-border">
             {skeletonKeys(USER_ROW_SKELETON_COUNT).map(key => <UserRowSkeleton key={key} />)}

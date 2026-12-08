@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-/** Matches Tailwind's `md` breakpoint, where the desktop sidebar layout starts. */
-export const DESKTOP_QUERY = '(min-width: 48rem)';
+/** Same condition as the `desktop` Tailwind variant in styles.css: room for the sidebar and a mouse or trackpad. */
+export const DESKTOP_QUERY = '(min-width: 48rem) and (pointer: fine)';
+/** Phones and tablets: their primary input is a finger. */
+export const TOUCH_QUERY = '(pointer: coarse)';
 
 export function useMediaQuery(query: string) {
   return useSyncExternalStore(

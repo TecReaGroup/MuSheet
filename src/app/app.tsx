@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
 import { Toaster } from 'sonner';
 import { startAnnotationSync, syncAnnotations } from '@/feature/annotation/annotation-outbox';
+import { OrientationGuard } from '@/feature/orientation-lock/orientation-guard';
 import { useApplyTheme } from '@/feature/preference/use-apply-theme';
 import { queryClient } from '@/shared/api/query-client';
 import { QUERY_PERSIST_OPTIONS } from '@/shared/api/query-persister';
@@ -17,6 +18,7 @@ export function App() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={QUERY_PERSIST_OPTIONS} onSuccess={syncAnnotations}>
       <RouterProvider router={router} />
+      <OrientationGuard />
       <Toaster
         position="bottom-center"
         offset={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}

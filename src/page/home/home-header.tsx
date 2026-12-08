@@ -36,14 +36,14 @@ export function HomeHeader({ query, onQueryChange }: HomeHeaderProps) {
   const inputRef = useSearchShortcut();
 
   return (
-    <PageHeader title={text.title} actions={<UserAvatarLink to="/setting" className="md:hidden" />}>
+    <PageHeader title={text.title} actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}>
       <SearchField
         ref={inputRef}
         className="h-12"
         value={query}
         onChange={onQueryChange}
         placeholder={text.searchPlaceholder}
-        hint={<kbd className="hidden h-6 min-w-6 items-center justify-center rounded-tag border border-border bg-muted px-1.5 font-sans text-xs text-fg-subtle md:inline-flex">{SEARCH_SHORTCUT_KEY}</kbd>}
+        hint={<kbd className="hidden h-6 min-w-6 items-center justify-center rounded-tag border border-border bg-muted px-1.5 font-sans text-xs text-fg-subtle desktop:inline-flex">{SEARCH_SHORTCUT_KEY}</kbd>}
       />
     </PageHeader>
   );

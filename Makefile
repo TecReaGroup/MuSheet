@@ -7,7 +7,7 @@ install:
 run:
 	docker compose up -d --wait postgres
 	node node_modules/concurrently/dist/bin/concurrently.js --kill-others --names web,api --prefix-colors blue,green \
-		"node node_modules/vite/bin/vite.js" \
+		"node node_modules/vite/bin/vite.js --port 5174 --strictPort" \
 		"node --watch --watch-preserve-output --import tsx backend/server.ts"
 
 docker:

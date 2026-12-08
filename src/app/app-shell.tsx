@@ -50,7 +50,7 @@ function SidebarNav() {
 function BottomNav() {
   const text = useText(NAV_TEXT);
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-lg md:hidden">
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-lg desktop:hidden">
       <div className="flex">
         {NAV_ITEMS.map(({ key, to, icon: Icon, end }) => (
           <NavLink
@@ -93,7 +93,7 @@ export function AppShell() {
     // The frame never scrolls; each page places its own ScrollContent and pads its end by `--shell-bottom-inset` to clear the bottom nav.
     <div className="h-dvh overflow-hidden">
       <SidebarNav />
-      <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] md:ml-64 md:[--shell-bottom-inset:3rem]">
+      <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] desktop:ml-64 desktop:[--shell-bottom-inset:3rem]">
         <PageOutlet className="h-full" />
       </div>
       <BottomNav />

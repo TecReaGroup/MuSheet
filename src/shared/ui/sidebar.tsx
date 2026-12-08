@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { cn } from '../lib/class-name';
 
-/** Fixed desktop sidebar; pair the page content with `md:pl-64`. */
+/** Fixed desktop sidebar; pair the page content with `desktop:pl-64`. */
 export function Sidebar({ children }: { children: ReactNode }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-canvas px-4 pb-6 pt-7 md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-canvas px-4 pb-6 pt-7 desktop:flex">
       {children}
     </aside>
   );

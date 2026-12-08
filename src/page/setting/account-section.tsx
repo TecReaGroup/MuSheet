@@ -1,7 +1,7 @@
 import type { SessionView } from '@contract/api';
-import { AtSign, Camera, KeyRound, LogOut } from 'lucide-react';
+import { AtSign, Camera, ChevronRight, KeyRound, LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/entity/user/user-avatar';
 import { USER_ROLE_TEXT } from '@/entity/user/user-role';
@@ -19,6 +19,25 @@ import { SettingGroup, SettingRow } from './setting-group';
 import { SETTING_TEXT } from './setting-text';
 
 type OpenDialog = 'avatar' | 'rename' | 'password' | null;
+
+/** The account entry of the mobile section list: the profile itself, opening the account page. */
+export function AccountLinkCard({ to }: { to: string }) {
+  const session = useSession().data;
+  const roleText = useText(USER_ROLE_TEXT);
+  if (!session) return null;
+  return (
+    <Link to={to} className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-muted/60 active:bg-muted">
+      <UserAvatar account={session.account} avatar={session.avatar} className="size-12 shrink-0 text-lg" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[17px] leading-snug font-semibold text-fg-title">{session.account}</p>
+        <p className={cn('mt-0.5 text-caption', session.isRoot ? 'text-score' : 'text-fg-quiet')}>
+          {session.isRoot ? roleText.root : roleText.member}
+        </p>
+      </div>
+      <ChevronRight className="size-5 shrink-0 text-fg-faint transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-fg-muted motion-reduce:transform-none" />
+    </Link>
+  );
+}
 
 function ProfileCard({ session, onChangeAvatar }: { session: SessionView; onChangeAvatar: () => void }) {
   const text = useText(ACCOUNT_TEXT);

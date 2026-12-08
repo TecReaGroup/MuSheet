@@ -3,6 +3,7 @@ import { scoreCollectionPath, setlistCollectionPath } from '@/entity/space/space
 import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
 import { useText } from '@/shared/i18n/text';
+import { IS_TABLET } from '@/shared/lib/device-class';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
@@ -13,8 +14,10 @@ import { RecentShelf } from './recent-shelf';
 import { SearchResult } from './search-result';
 import { byRecentlyOpened, useScoresFromBothSpaces, useSetlistsFromBothSpaces } from './use-both-spaces';
 
-const RECENT_SCORE_LIMIT = 3;
-const RECENT_SETLIST_LIMIT = 3;
+const RECENT_LIMIT = 3;
+const TABLET_RECENT_LIMIT = 6;
+
+const recentLimit = IS_TABLET ? TABLET_RECENT_LIMIT : RECENT_LIMIT;
 
 const byNewest = (left: { createdAt: string }, right: { createdAt: string }) => right.createdAt.localeCompare(left.createdAt);
 
@@ -40,15 +43,15 @@ function LibraryStats() {
 
 function RecentContent() {
   const text = useText(HOME_TEXT);
-  const scores = useScoresFromBothSpaces({ sort: 'opened', order: 'desc', limit: RECENT_SCORE_LIMIT }, byRecentlyOpened);
-  const setlists = useSetlistsFromBothSpaces({ sort: 'opened', order: 'desc', limit: RECENT_SETLIST_LIMIT }, byRecentlyOpened);
+  const scores = useScoresFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
+  const setlists = useSetlistsFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
 
   if (scores.isPending || setlists.isPending) {
     return (
       <>
         <LibraryStats />
         <RecentShelf title={text.recentScores} moreTo={scoreCollectionPath('personal')}>
-          <CardGridSkeleton count={RECENT_SCORE_LIMIT} />
+          <CardGridSkeleton count={recentLimit} />
         </RecentShelf>
       </>
     );

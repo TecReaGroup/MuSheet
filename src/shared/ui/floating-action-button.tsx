@@ -24,7 +24,7 @@ export function FloatingActionButton({ label, tone, onClick, children }: Floatin
       variant={variant}
       onClick={onClick}
       className={cn(
-        'fixed right-6 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 size-14 rounded-[18px] text-[26px] shadow-fab md:right-12 md:bottom-12',
+        'fixed right-6 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 size-14 rounded-[18px] text-[26px] shadow-fab desktop:right-12 desktop:bottom-12',
         fill,
       )}
     >

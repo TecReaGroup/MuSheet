@@ -12,11 +12,9 @@ export function fitInto(page: Size, box: Size): Size {
   return { width: page.width * scale, height: page.height * scale };
 }
 
-/** Two pages side by side only when the container is landscape and both fit at full height. */
-export function canShowSpread(page: Size, box: Size) {
-  if (box.width <= box.height) return false;
-  const singleHeightWidth = page.width * (box.height / page.height);
-  return singleHeightWidth * 2 <= box.width;
+/** Two pages side by side whenever the container is landscape; pages too wide shrink to fit half the width. */
+export function canShowSpread(box: Size) {
+  return box.width > box.height;
 }
 
 function pageStep(layout: ViewLayout) {

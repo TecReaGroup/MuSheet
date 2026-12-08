@@ -77,11 +77,13 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   const [isEditing, setIsEditing] = useState(false);
   const [isMetronomeOpen, setIsMetronomeOpen] = useState(false);
   const [isSetlistOpen, setIsSetlistOpen] = useState(false);
+  const [lastDrawnPage, setLastDrawnPage] = useState(initialPage);
 
   const pageCount = pdf?.pageSizes.length ?? part.pageCount;
-  const currentSize = pdf?.pageSizes[page - 1];
-  const isSpreadAvailable = !!currentSize && canShowSpread(currentSize, box);
-  const layout: ViewLayout = !isEditing && preference.twoPageView && isSpreadAvailable ? 'spread' : 'single';
+  const isSpreadAvailable = canShowSpread(box);
+  const layout: ViewLayout = preference.twoPageView && isSpreadAvailable ? 'spread' : 'single';
+  // In a spread the toolbar's undo/redo/clear act on the sheet last drawn on.
+  const toolbarPage = layout === 'spread' && lastDrawnPage === page + 1 ? lastDrawnPage : page;
 
   useEffect(() => {
     markScoreOpened(score.id).catch(error => log('warn', 'Viewer', 'Marking score opened failed', { message: String(error) }));
@@ -170,8 +172,14 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             isNightScore={preference.nightScore}
             strokesFor={page => (book.isSettled ? book.strokesOf(page) : undefined)}
             drawingFor={page => (isEditing && book.isLoaded ? {
-              onStroke: stroke => book.addStroke(page, stroke),
-              onErase: index => book.removeStroke(page, index),
+              onStroke: stroke => {
+                setLastDrawnPage(page);
+                book.addStroke(page, stroke);
+              },
+              onErase: index => {
+                setLastDrawnPage(page);
+                book.removeStroke(page, index);
+              },
             } : undefined)}
           />
         )}
@@ -199,7 +207,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
       {isEditing
         ? (
           <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <AnnotationToolbar book={book} page={page} onDone={() => setIsEditing(false)} />
+            <AnnotationToolbar book={book} page={toolbarPage} onDone={() => setIsEditing(false)} />
           </div>
         )
         : (

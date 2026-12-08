@@ -5,6 +5,7 @@ import { useViewerPart } from '@/entity/part/part-api';
 import { useSetlistDetail } from '@/entity/setlist/setlist-api';
 import { useDeclareActiveSpace } from '@/entity/space/active-space';
 import { useMetronomeStore } from '@/feature/metronome/metronome-store';
+import { useAllowTabletLandscape } from '@/feature/orientation-lock/orientation-guard';
 import { readSavedPage } from '@/feature/page-turn/reading-position';
 import { clampPage } from '@/feature/page-turn/view-position';
 import { useWakeLock } from '@/feature/performance-mode/use-wake-lock';
@@ -35,6 +36,7 @@ export function ViewerPage() {
   const setlist = useSetlistDetail(setlistId);
   useDeclareActiveSpace(viewer.data?.score.space);
   useWakeLock();
+  useAllowTabletLandscape();
 
   // Leaving the viewer silences the metronome; moving between songs keeps it running.
   useEffect(() => () => useMetronomeStore.getState().stop(), []);
