@@ -82,7 +82,7 @@ function PartRow({ score, part, dragHandle }: { score: ScoreSummary; part: PartV
 export function ScoreDetailPage() {
   const { scoreId } = useParams<{ scoreId: string }>();
   const navigate = useNavigate();
-  const { data: score, isPending, isError } = useScoreDetail(scoreId);
+  const { data: score, isPending } = useScoreDetail(scoreId);
   useDeclareActiveSpace(score?.space);
   const reorderParts = useReorderParts(scoreId!);
   const [isEditing, setIsEditing] = useState(false);
@@ -91,7 +91,7 @@ export function ScoreDetailPage() {
   const commonText = useText(COMMON_TEXT);
 
   if (isPending) return <EntityPageSkeleton />;
-  if (isError || !score) return <EmptyState icon={<ListMusic />} title={text.notFound} action={<Button onClick={() => navigate('/library')}>{commonText.backToLibrary}</Button>} />;
+  if (!score) return <EmptyState icon={<ListMusic />} title={text.notFound} action={<Button onClick={() => navigate('/library')}>{commonText.backToLibrary}</Button>} />;
 
   const reorder = (parts: PartView[]) => {
     queryClient.setQueryData<ScoreSummary>(scoreKey.detail(score.id), { ...score, parts });

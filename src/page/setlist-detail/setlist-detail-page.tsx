@@ -80,7 +80,7 @@ function SetlistRow({ setlist, score, index, dragHandle }: SetlistRowProps) {
 export function SetlistDetailPage() {
   const { setlistId } = useParams<{ setlistId: string }>();
   const navigate = useNavigate();
-  const { data: setlist, isPending, isError } = useSetlistDetail(setlistId);
+  const { data: setlist, isPending } = useSetlistDetail(setlistId);
   useDeclareActiveSpace(setlist?.space);
   const updateSetlist = useUpdateSetlist(setlistId!);
   const [isEditing, setIsEditing] = useState(false);
@@ -94,7 +94,7 @@ export function SetlistDetailPage() {
   }, [setlistId]);
 
   if (isPending) return <EntityPageSkeleton />;
-  if (isError || !setlist) return <EmptyState icon={<ListMusic />} title={text.notFound} action={<Button onClick={() => navigate(setlistCollectionPath('personal'))}>{commonText.backToLibrary}</Button>} />;
+  if (!setlist) return <EmptyState icon={<ListMusic />} title={text.notFound} action={<Button onClick={() => navigate(setlistCollectionPath('personal'))}>{commonText.backToLibrary}</Button>} />;
 
   const startPath = setlistStartPath(setlist);
   const deleteSetlist = async () => {

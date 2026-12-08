@@ -51,7 +51,8 @@ export function ViewerPage() {
   const part = viewer.data?.score.parts.find(candidate => candidate.id === partId);
   const isWaitingForSetlist = Boolean(setlistId) && setlist.isPending;
 
-  if (viewer.isError || (viewer.data && !part)) {
+  // A failed background refetch keeps the cached copy on screen; only a page with nothing to show falls back.
+  if ((viewer.isError && !viewer.data) || (viewer.data && !part)) {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-reader text-center">
         <FileWarning className="size-12 text-fg-subtle" />
