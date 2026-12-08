@@ -101,7 +101,12 @@ export function useViewerGesture(stageRef: RefObject<HTMLElement | null>, callba
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const tracked = pointers.current.get(event.pointerId);
-    if (!tracked) return;
+    if (!tracked) {
+      // A pointer already pressed can be handed over mid-gesture, e.g. by the annotation layer
+      // when a second finger turns its stroke into a pinch; it joins on its first move.
+      if (event.buttons !== 0) onPointerDown(event);
+      return;
+    }
     const { x, y } = localPoint(event);
     const deltaX = x - tracked.x;
     const deltaY = y - tracked.y;

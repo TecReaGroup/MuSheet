@@ -1,8 +1,9 @@
 import { Navigate, useMatch, type RouteObject } from 'react-router';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
-import { DESKTOP_QUERY, useMediaQuery } from '@/shared/lib/use-media-query';
+import { useDeviceTier } from '@/shared/lib/device-tier';
 import { BackButton, BackLink } from '@/shared/ui/back-button';
+import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
 import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
@@ -14,8 +15,6 @@ import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
 const SETTING_ROOT = '/setting';
 const EXIT_TO = '/';
 const ACCOUNT_SECTION_KEY: SettingSectionKey = 'account';
-// Shared by the top bar and the content, so the bar's title lines up with the cards.
-const PAGE_GUTTER_STYLE = 'px-4 sm:px-6 lg:px-10';
 const COLUMN_STYLE = 'mx-auto max-w-2xl';
 
 function SettingSidebar() {
@@ -42,13 +41,16 @@ function SettingTopBar() {
   // Only section routes exist under the root, so the param is always a section key.
   const sectionKey = useMatch(`${SETTING_ROOT}/:section`)?.params.section as SettingSectionKey | undefined;
   return (
-    <div className={cn('sticky top-0 z-30 border-b border-border bg-canvas/85 pt-safe backdrop-blur-lg desktop:hidden', PAGE_GUTTER_STYLE)}>
-      <div className={cn('flex items-center gap-2 py-2', COLUMN_STYLE)}>
-        {/* Pulled out by its own padding so the arrow lines up with the cards below. */}
-        <BackButton fallback={isSectionList ? EXIT_TO : SETTING_ROOT} className="-ml-2" />
-        <span aria-hidden className="h-4 w-px bg-border" />
-        <h1 className="truncate px-2 text-body font-semibold text-fg-title">{sectionKey ? text.section[sectionKey] : text.setting}</h1>
-      </div>
+    <div className="sticky top-0 z-30 border-b border-border bg-canvas/85 pt-safe backdrop-blur-lg desktop:hidden">
+      {/* Same gutter as the content, so the bar's title lines up with the cards. */}
+      <PageGutter>
+        <div className={cn('flex items-center gap-2 py-2', COLUMN_STYLE)}>
+          {/* Pulled out by its own padding so the arrow lines up with the cards below. */}
+          <BackButton fallback={isSectionList ? EXIT_TO : SETTING_ROOT} className="-ml-2" />
+          <span aria-hidden className="h-4 w-px bg-border" />
+          <h1 className="truncate px-2 text-body font-semibold text-fg-title">{sectionKey ? text.section[sectionKey] : text.setting}</h1>
+        </div>
+      </PageGutter>
     </div>
   );
 }
@@ -70,8 +72,7 @@ function SectionList() {
 
 /** Desktop lists the sections in the sidebar, so the index opens the first one; mobile shows the list as its own page. */
 function SettingIndex() {
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  return isDesktop ? <Navigate to={SETTING_SECTIONS[0].key} replace /> : <SectionList />;
+  return useDeviceTier() === 'desktop' ? <Navigate to={SETTING_SECTIONS[0].key} replace /> : <SectionList />;
 }
 
 function SectionHeading({ sectionKey }: { sectionKey: SettingSectionKey }) {
@@ -86,12 +87,12 @@ export function SettingLayout() {
       <SettingSidebar />
       <ScrollContent className="pb-[calc(3rem+env(safe-area-inset-bottom))] desktop:pl-64">
         <SettingTopBar />
-        <div className={cn('mx-auto max-w-6xl', PAGE_GUTTER_STYLE)}>
+        <PageGutter>
           {/* Touch layouts centre the column; desktop keeps it beside the sidebar. */}
-          <div className={cn('pt-6 sm:pt-10 desktop:mx-0 desktop:pt-0', COLUMN_STYLE)}>
+          <div className={cn('pt-6 @xl:pt-10 desktop:mx-0 desktop:pt-0', COLUMN_STYLE)}>
             <PageOutlet />
           </div>
-        </div>
+        </PageGutter>
       </ScrollContent>
     </div>
   );

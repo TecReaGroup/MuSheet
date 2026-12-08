@@ -5,7 +5,7 @@ import { usePartNameList, useReplacePartNames } from '@/entity/part/part-name-ap
 import { useText } from '@/shared/i18n/text';
 import { Button, IconButton } from '@/shared/ui/button';
 import { TextInput } from '@/shared/ui/form-field';
-import { SettingGroup } from './setting-group';
+import { SettingGroup, SettingIconTile } from './setting-group';
 import { SETTING_TEXT } from './setting-text';
 
 export function PartNameGroup() {
@@ -30,7 +30,7 @@ export function PartNameGroup() {
       <p className="px-4 py-3.5 text-caption leading-relaxed text-fg-quiet">{text.partNameDescription}</p>
       {names.map(name => (
         <div key={name} className="flex items-center gap-3.5 py-1.5 pl-4 pr-2">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-muted text-fg-muted [&_svg]:size-[1.125rem]"><Music /></span>
+          <SettingIconTile><Music /></SettingIconTile>
           <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{name}</span>
           {/* The server keeps at least one name so the import picker is never empty. */}
           <IconButton label={text.removePartName(name)} variant="dangerGhost" disabled={names.length <= 1} onClick={() => replacePartNames.mutate(names.filter(candidate => candidate !== name))}>

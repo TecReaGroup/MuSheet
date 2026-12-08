@@ -19,12 +19,12 @@ export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-stone-100 dark:bg-canvas">
       <header className="flex items-center justify-between gap-4 px-5 py-4">
-        <Wordmark className="text-[1.875rem]" />
+        <Wordmark size="sm" />
         <LocaleMenu />
       </header>
 
       <section className="flex flex-1 items-center justify-center px-5 pb-20">
-        <div className="w-full max-w-[25rem] rounded-sheet border border-border bg-surface p-8 shadow-[0_8px_32px_rgb(0_0_0/0.06)] dark:shadow-none">
+        <div className="w-full max-w-100 rounded-sheet border border-border bg-surface p-8 shadow-subtle dark:shadow-none">
           <div className="flex flex-col items-start text-left">
             <div className="flex size-11 items-center justify-center rounded-card bg-score-soft text-score">
               <LockKeyhole className="size-5" />

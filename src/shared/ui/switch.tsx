@@ -14,7 +14,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
       aria-label={label}
       className="relative h-7 w-12 shrink-0 rounded-full bg-muted transition-colors data-[state=checked]:bg-score"
     >
-      <SwitchPrimitive.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[1.375rem]" />
+      <SwitchPrimitive.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5.5" />
     </SwitchPrimitive.Root>
   );
 }

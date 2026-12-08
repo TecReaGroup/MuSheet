@@ -2,19 +2,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Desktop layout (sidebar, wide headers) needs room and a mouse or trackpad; touch devices of any size,
-   tablets included, keep the phone layout. sm/lg/xl stay width-only, for sizing content to the space.
-   Keep in step with DESKTOP_QUERY in shared/lib/use-media-query.ts. */
-@custom-variant desktop (@media (min-width: 48rem) and (pointer: fine));
-
 /*
- * Device tiers. Each tier owns its type scale and spacing density; components only name a role
- * (text-title, text-body, ...) and never a raw size, so the three tiers stay internally consistent.
+ * Device tiers, decided only by syncDeviceTier (shared/lib/device-tier.ts) and published on <html data-tier>.
  *   phone   default (mobile-first)
- *   tablet  touch, both viewport sides >= 600px (same idea as IS_TABLET in shared/lib/device-class.ts)
- *   desktop fine pointer and >= 48rem wide (DESKTOP_QUERY)
- * Type is in px so it is independent of density; density scales the rem unit (spacing, controls, icons).
+ *   tablet  touch screen whose shorter side is >= 600px
+ *   desktop fine pointer and >= 48rem wide; tablets keep the touch layout
+ * Tiers shape the chrome: navigation, density, type scale, hover. Content sizes itself to the space it is given
+ * with container queries (@xl:, @4xl:, ... against the nearest @container, e.g. PageGutter), never with a tier.
+ * Each tier owns its type scale and spacing density; components only name a role (text-title, text-body, ...)
+ * and never a raw size. Type is in px so it is independent of density; density scales the rem unit.
  */
+@custom-variant tablet (&:where([data-tier='tablet'] *));
+@custom-variant desktop (&:where([data-tier='desktop'] *));
+
 :root {
   --density: 87.5%;
   --type-display: 40px;
@@ -27,32 +27,28 @@
   --type-micro: 11px;
 }
 
-@media (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
-  :root {
-    --density: 100%;
-    --type-display: 48px;
-    --type-large-title: 32px;
-    --type-title: 24px;
-    --type-headline: 18px;
-    --type-body: 16px;
-    --type-subhead: 15px;
-    --type-caption: 13px;
-    --type-micro: 12px;
-  }
+:root[data-tier='tablet'] {
+  --density: 100%;
+  --type-display: 48px;
+  --type-large-title: 32px;
+  --type-title: 24px;
+  --type-headline: 18px;
+  --type-body: 16px;
+  --type-subhead: 15px;
+  --type-caption: 13px;
+  --type-micro: 12px;
 }
 
-@media (min-width: 48rem) and (pointer: fine) {
-  :root {
-    --density: 100%;
-    --type-display: 46px;
-    --type-large-title: 32px;
-    --type-title: 22px;
-    --type-headline: 17px;
-    --type-body: 15px;
-    --type-subhead: 14px;
-    --type-caption: 13px;
-    --type-micro: 11px;
-  }
+:root[data-tier='desktop'] {
+  --density: 100%;
+  --type-display: 46px;
+  --type-large-title: 32px;
+  --type-title: 22px;
+  --type-headline: 17px;
+  --type-body: 15px;
+  --type-subhead: 14px;
+  --type-caption: 13px;
+  --type-micro: 11px;
 }
 
 /* Brand wordmark only; Latin glyphs, so the file stays ~40KB. */
@@ -326,7 +322,8 @@
     height: 100%;
   }
 
-  /* Media queries keep resolving rem against the browser default, so density never shifts breakpoints. */
+  /* Media queries keep resolving rem against the browser default, so density never shifts viewport breakpoints;
+     container queries resolve rem against this root size, so their breakpoints follow density like the content does. */
   html {
     font-size: var(--density);
   }

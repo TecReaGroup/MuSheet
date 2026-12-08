@@ -36,7 +36,7 @@ function SidebarNav() {
   const text = useText(NAV_TEXT);
   return (
     <Sidebar>
-      <Wordmark className="px-2 text-[2rem]" />
+      <Wordmark size="md" className="px-2" />
       <nav className="mt-8 flex flex-1 flex-col gap-1">
         {NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} to={to} label={text[key]} icon={icon} end={end} />)}
         <div className="mb-2 mt-auto">
@@ -65,7 +65,7 @@ function BottomNav() {
             {({ isActive }) => (
               <>
                 <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-colors', isActive && 'bg-score-soft')}>
-                  <Icon className="size-[1.375rem]" strokeWidth={isActive ? 2.25 : 2} />
+                  <Icon className="size-5.5" strokeWidth={isActive ? 2.25 : 2} />
                 </span>
                 {text[key]}
               </>

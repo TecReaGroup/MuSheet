@@ -38,7 +38,7 @@ export function HomeHeader({ query, onQueryChange }: HomeHeaderProps) {
 
   return (
     // The sidebar already shows the wordmark on desktop, so the header falls back to the page name there.
-    <PageHeader className="mb-4" title={<><Wordmark className="text-[2.25rem] desktop:hidden" /><span className="hidden desktop:inline">{text.title}</span></>} actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}>
+    <PageHeader className="mb-4" title={<><Wordmark className="desktop:hidden" /><span className="hidden desktop:inline">{text.title}</span></>} actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}>
       <SearchField
         ref={inputRef}
         className="h-12"

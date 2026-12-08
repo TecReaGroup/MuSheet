@@ -63,7 +63,7 @@ export function LibraryStatPanel() {
   return (
     <section className="mb-8 rounded-panel border border-border bg-surface p-4">
       <p className="mb-3.5 text-caption leading-relaxed text-fg-quiet">{text.description}</p>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 @xl:grid-cols-3">
         {stat ? <StatTiles stat={stat} /> : skeletonKeys(STAT_TILE_COUNT).map(key => <StatTileSkeleton key={key} />)}
       </div>
     </section>

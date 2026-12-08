@@ -118,7 +118,7 @@ export function SetlistDetailPage() {
       />
 
       {firstPlayable >= 0 && (
-        <Button variant="setlist" size="lg" className="mb-10 w-full sm:w-auto sm:min-w-48" onClick={startPerformance}>
+        <Button variant="setlist" size="lg" className="mb-10 w-full @xl:w-auto @xl:min-w-48" onClick={startPerformance}>
           <Play fill="currentColor" />
           {commonText.play}
         </Button>

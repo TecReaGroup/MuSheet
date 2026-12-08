@@ -35,11 +35,11 @@ export function SortMenu({ state, onSelect }: SortMenuProps) {
         <Button
           variant="secondary"
           aria-label={text.sortBy(text.label[state.sort])}
-          className="group h-10 w-10 px-0 text-body font-medium text-fg-muted hover:text-fg data-[state=open]:bg-muted data-[state=open]:text-fg sm:w-36 sm:justify-start sm:px-3.5 [&_svg]:size-[1.125rem] [&_svg]:text-fg-subtle"
+          className="group h-10 w-10 px-0 text-body font-medium text-fg-muted hover:text-fg data-[state=open]:bg-muted data-[state=open]:text-fg @xl:w-36 @xl:justify-start @xl:px-3.5 [&_svg]:size-4.5 [&_svg]:text-fg-subtle"
         >
           <DirectionIcon />
-          <span className="hidden flex-1 text-center sm:inline">{text.label[state.sort]}</span>
-          <ChevronDown className="hidden transition-transform group-data-[state=open]:rotate-180 sm:block" />
+          <span className="hidden flex-1 text-center @xl:inline">{text.label[state.sort]}</span>
+          <ChevronDown className="hidden transition-transform group-data-[state=open]:rotate-180 @xl:block" />
         </Button>
       </MenuTrigger>
       <MenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-36">

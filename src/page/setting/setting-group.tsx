@@ -11,8 +11,8 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
   );
 }
 
-function SettingIconTile({ children }: { children: ReactNode }) {
-  return <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-muted text-fg-muted [&_svg]:size-[1.125rem]">{children}</span>;
+export function SettingIconTile({ children }: { children: ReactNode }) {
+  return <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-muted text-fg-muted [&_svg]:size-4.5">{children}</span>;
 }
 
 interface SettingRowProps {

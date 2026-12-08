@@ -2,8 +2,8 @@ import { RotateCcw } from 'lucide-react';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { defineText, useText } from '@/shared/i18n/text';
-import { IS_TABLET } from '@/shared/lib/device-class';
-import { TOUCH_QUERY, useMediaQuery } from '@/shared/lib/use-media-query';
+import { TOUCH_QUERY, useDeviceTier } from '@/shared/lib/device-tier';
+import { useMediaQuery } from '@/shared/lib/use-media-query';
 
 const LANDSCAPE_QUERY = '(orientation: landscape)';
 
@@ -32,10 +32,12 @@ export function useAllowTabletLandscape() {
 /** Keeps touch devices in portrait, except tablets on screens that opt in through useAllowTabletLandscape. */
 export function OrientationGuard() {
   const text = useText(GUARD_TEXT);
+  // Pointer, not tier: a narrow desktop window falls to the phone tier but must never be asked to rotate.
   const isTouch = useMediaQuery(TOUCH_QUERY);
+  const isTablet = useDeviceTier() === 'tablet';
   const isLandscape = useMediaQuery(LANDSCAPE_QUERY);
   const isTabletLandscapeAllowed = useTabletLandscapeStore(state => state.isAllowed);
-  const mayRotate = !isTouch || (IS_TABLET && isTabletLandscapeAllowed);
+  const mayRotate = !isTouch || (isTablet && isTabletLandscapeAllowed);
 
   useEffect(() => {
     if (isTouch) requestOrientationLock(mayRotate ? 'any' : 'portrait');
@@ -43,7 +45,7 @@ export function OrientationGuard() {
 
   if (mayRotate || !isLandscape) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-canvas text-fg-muted">
+    <div className="fixed inset-0 z-100 flex flex-col items-center justify-center gap-4 bg-canvas text-fg-muted">
       <RotateCcw className="size-10" />
       <p className="text-body font-medium">{text.rotateToPortrait}</p>
     </div>

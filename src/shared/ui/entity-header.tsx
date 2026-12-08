@@ -51,7 +51,7 @@ export function EntityPageSkeleton() {
           </div>
         </div>
       </div>
-      <Skeleton className="mb-10 h-12 w-full rounded-card sm:w-48" />
+      <Skeleton className="mb-10 h-12 w-full rounded-card @xl:w-48" />
       <div className="space-y-2">
         {skeletonKeys(DETAIL_ROW_SKELETON_COUNT).map(key => <ListCardSkeleton key={key} />)}
       </div>

@@ -236,7 +236,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             }}
           />
           <div
-            className={cn('absolute left-3 z-30 right-3 sm:right-auto', isEditing ? 'bottom-36' : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]')}
+            className={cn('absolute left-3 z-30 right-3 sm:right-auto sm:w-72', isEditing ? 'bottom-36' : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]')}
             onPointerDown={event => event.stopPropagation()}
           >
             <MetronomePanel />

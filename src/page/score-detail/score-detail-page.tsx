@@ -108,7 +108,7 @@ export function ScoreDetailPage() {
       />
 
       {score.parts[0] && (
-        <Button variant="primary" size="lg" className="mb-10 w-full sm:w-auto sm:min-w-48" onClick={() => navigate(`/view/${score.parts[0]!.id}`)}>
+        <Button variant="primary" size="lg" className="mb-10 w-full @xl:w-auto @xl:min-w-48" onClick={() => navigate(`/view/${score.parts[0]!.id}`)}>
           <Play fill="currentColor" />
           {commonText.play}
         </Button>

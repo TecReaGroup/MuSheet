@@ -77,7 +77,7 @@ function AboutSection() {
     <SettingGroup>
       <div className="flex flex-col items-center px-6 py-8 text-center">
         <AppIcon className="size-20" />
-        <Wordmark className="mt-4 text-[2rem]" />
+        <Wordmark size="md" className="mt-4" />
         <p className="mt-1 text-subhead text-fg-quiet tabular-nums">{text.version(__APP_VERSION__)}</p>
         <p className="mt-3 max-w-sm text-caption text-fg-subtle">{text.tagline}</p>
         <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className={cn(buttonStyle({ size: 'sm' }), 'mt-5 text-fg-muted hover:text-fg')}>

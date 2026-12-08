@@ -107,9 +107,9 @@ export function LibraryPage({ space }: { space: Space }) {
             actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}
             className="mb-0 pb-0.5"
           >
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 @xl:flex-row">
               <TabSwitch
-                className="sm:w-60 sm:shrink-0"
+                className="@xl:w-60 @xl:shrink-0"
                 label={text.collectionType}
                 value={collection}
                 onChange={selectCollection}

@@ -23,7 +23,7 @@ export function StatCard({ kind, count, detail, to }: StatCardProps) {
   const text = useText(COMMON_TEXT);
   const { icon: Icon, card, accent } = KIND_STYLE[kind];
   return (
-    <Link to={to} className={`block rounded-panel border p-4 transition-colors sm:p-5 ${card}`}>
+    <Link to={to} className={`block rounded-panel border p-4 transition-colors @xl:p-5 ${card}`}>
       <span className={`flex items-center gap-2 text-subhead font-medium ${accent}`}>
         <Icon className="size-4" strokeWidth={2} />
         {text[kind]}

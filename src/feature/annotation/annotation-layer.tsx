@@ -83,13 +83,14 @@ export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationL
 
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!shouldDraw(event)) return;
-    event.stopPropagation();
     if (active.current) {
-      // A second finger means a pinch, not a stroke.
+      // A second finger means a pinch, not a stroke: drop the stroke and hand both pointers to the stage zoom.
+      event.currentTarget.releasePointerCapture(active.current.pointerId);
       active.current = null;
       if (liveCanvas.current) paintStrokes(liveCanvas.current, [], width, height);
       return;
     }
+    event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = toPoint(event, event.currentTarget);
     active.current = { pointerId: event.pointerId, points: [point] };

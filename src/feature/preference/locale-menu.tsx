@@ -13,14 +13,14 @@ export function LocaleMenu() {
 
   return (
     <Menu modal={false}>
-      <MenuTrigger className="group grid h-9 w-[8.25rem] grid-cols-[16px_1fr_16px] items-center gap-1 rounded-card bg-surface px-3 text-caption font-medium text-fg-title ring-1 ring-border transition-all duration-300 outline-none hover:text-fg hover:ring-fg-faint data-[state=open]:ring-fg-subtle data-[state=open]:shadow-[0_4px_16px_rgb(0_0_0/0.06)]">
+      <MenuTrigger className="group grid h-9 w-33 grid-cols-[16px_1fr_16px] items-center gap-1 rounded-card bg-surface px-3 text-caption font-medium text-fg-title ring-1 ring-border transition-all duration-300 outline-none hover:text-fg hover:ring-fg-faint data-[state=open]:ring-fg-subtle data-[state=open]:shadow-subtle">
         <Globe className="size-4 text-fg-quiet" />
         <span className="text-center">{LOCALE_LABEL[locale]}</span>
         <ChevronDown className="mx-auto size-3.5 text-fg-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
       </MenuTrigger>
       <MenuContent
         align="center"
-        className="w-(--radix-dropdown-menu-trigger-width) min-w-0 rounded-card border-0 bg-surface p-1 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.18)] ring-1 ring-border/80"
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-0 rounded-card border-0 bg-surface p-1 shadow-float ring-1 ring-border/80"
       >
         {LOCALES.map(option => (
           <MenuCheckItem

@@ -3,7 +3,7 @@ import { scoreCollectionPath, setlistCollectionPath } from '@/entity/space/space
 import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
 import { useText } from '@/shared/i18n/text';
-import { IS_TABLET } from '@/shared/lib/device-class';
+import { useDeviceTier, type DeviceTier } from '@/shared/lib/device-tier';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
@@ -17,10 +17,7 @@ import { RecentShelf } from './recent-shelf';
 import { SearchResult } from './search-result';
 import { byRecentlyOpened, useScoresFromBothSpaces, useSetlistsFromBothSpaces } from './use-both-spaces';
 
-const RECENT_LIMIT = 3;
-const TABLET_RECENT_LIMIT = 6;
-
-const recentLimit = IS_TABLET ? TABLET_RECENT_LIMIT : RECENT_LIMIT;
+const RECENT_LIMIT_BY_TIER: Record<DeviceTier, number> = { phone: 3, tablet: 6, desktop: 3 };
 
 const byNewest = (left: { createdAt: string }, right: { createdAt: string }) => right.createdAt.localeCompare(left.createdAt);
 
@@ -29,7 +26,7 @@ function LibraryStats() {
   const scores = useScoresFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest);
   const setlists = useSetlistsFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest);
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 gap-3 @xl:gap-4">
       <StatCard
         kind="score"
         count={scores.isPending ? undefined : scores.items.length}
@@ -46,6 +43,7 @@ function LibraryStats() {
 
 function RecentContent() {
   const text = useText(HOME_TEXT);
+  const recentLimit = RECENT_LIMIT_BY_TIER[useDeviceTier()];
   const scores = useScoresFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
   const setlists = useSetlistsFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
 

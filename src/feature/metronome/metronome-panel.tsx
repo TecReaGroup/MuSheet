@@ -43,7 +43,7 @@ export function MetronomePanel() {
   const text = useText(METRONOME_TEXT);
 
   return (
-    <section aria-label={text.metronome} className="w-full animate-rise-in rounded-panel border border-border bg-surface/95 p-3 shadow-float backdrop-blur sm:w-72">
+    <section aria-label={text.metronome} className="w-full animate-rise-in rounded-panel border border-border bg-surface/95 p-3 shadow-float backdrop-blur">
       <div className="flex items-center justify-between">
         <IconButton label={text.slower} variant="secondary" className="size-10 touch-none" {...decrease}><Minus /></IconButton>
         <div className="text-center">
