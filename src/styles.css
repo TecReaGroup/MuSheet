@@ -87,6 +87,7 @@
   --surface-raised: #ffffff;
   --canvas: #f9fafb;
   --paper: #ffffff;
+  --reader: var(--canvas);
   --muted: #f3f4f6;
   --border: #e5e7eb;
   --fg: #111827;
@@ -137,6 +138,10 @@
   --surface-raised: #27272a;
   --canvas: #09090b;
   --paper: #1c1c1f;
+  /* The dark reader inverts the score only partly, so paper lands on 255 × (1 − 0.905) ≈ 24, matching the
+     --surface top bar (#18181b; invert can only yield greys), and ink on ≈ 231. */
+  --reader-invert: 0.905;
+  --reader: #1c1c1c;
   --muted: #27272a;
   --border: #2e2e33;
   --fg: #f4f4f5;
@@ -187,6 +192,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-canvas: var(--canvas);
   --color-paper: var(--paper);
+  --color-reader: var(--reader);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-fg: var(--fg);

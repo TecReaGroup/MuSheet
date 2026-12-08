@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, Github, Info, Languages, Monitor, Moon, MoonStar, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { BookOpen, ExternalLink, Github, Info, Languages, Monitor, Moon, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,7 +21,7 @@ import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
 const REPOSITORY_URL = 'https://github.com/TecReaGroup/MuSheet';
 
 function AppearanceSection() {
-  const { theme, nightScore, twoPageView, update } = usePreferenceStore(useShallow(({ theme, nightScore, twoPageView, update }) => ({ theme, nightScore, twoPageView, update })));
+  const { theme, twoPageView, update } = usePreferenceStore(useShallow(({ theme, twoPageView, update }) => ({ theme, twoPageView, update })));
   const text = useText(SETTING_TEXT);
   return (
     <SettingGroup>
@@ -41,7 +41,6 @@ function AppearanceSection() {
           />
         )}
       />
-      <SettingRow icon={<MoonStar />} title={text.nightScore} description={text.nightScoreDescription} control={<Switch label={text.nightScore} checked={nightScore} onChange={nextNightScore => update({ nightScore: nextNightScore })} />} />
       <SettingRow icon={<BookOpen />} title={text.twoPageView} description={text.twoPageViewDescription} control={<Switch label={text.twoPageView} checked={twoPageView} onChange={nextTwoPageView => update({ twoPageView: nextTwoPageView })} />} />
     </SettingGroup>
   );

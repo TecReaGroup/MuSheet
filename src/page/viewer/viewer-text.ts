@@ -13,7 +13,6 @@ export const VIEWER_TEXT = defineText({
     metronome: '节拍器',
     switchPart: '切换声部',
     twoPageView: '双页显示',
-    nightScore: '夜间乐谱',
   },
   en: {
     loadFailed: 'Failed to load the score',
@@ -27,6 +26,5 @@ export const VIEWER_TEXT = defineText({
     metronome: 'Metronome',
     switchPart: 'Switch part',
     twoPageView: 'Two-page view',
-    nightScore: 'Night mode',
   },
 });

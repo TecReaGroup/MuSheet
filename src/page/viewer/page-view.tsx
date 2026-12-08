@@ -12,7 +12,6 @@ interface PageViewProps {
   pageNumber: number;
   width: number;
   height: number;
-  zoom: number;
   /** Undefined while annotations are still loading; the sheet stays hidden until they arrive. */
   strokes?: Stroke[];
   drawing?: DrawingHandlers;
@@ -22,7 +21,7 @@ interface PageViewProps {
  * One sheet: the rendered PDF page with its annotation layer stacked exactly on top.
  * Both layers always show the same page, so marks never sit on the wrong bitmap mid-turn.
  */
-export function PageView({ pdf, pageNumber, width, height, zoom, strokes, drawing }: PageViewProps) {
+export function PageView({ pdf, pageNumber, width, height, strokes, drawing }: PageViewProps) {
   const [paintedPage, setPaintedPage] = useState<number | null>(null);
   const isBitmapCurrent = paintedPage === pageNumber;
   // Fade in once, with both layers ready; later turns swap in place.
@@ -36,13 +35,12 @@ export function PageView({ pdf, pageNumber, width, height, zoom, strokes, drawin
       )}
       style={{ width, height }}
     >
-      <PdfPage pdf={pdf} pageNumber={pageNumber} width={width} height={height} zoom={zoom} onPaint={setPaintedPage} />
+      <PdfPage pdf={pdf} pageNumber={pageNumber} width={width} height={height} onPaint={setPaintedPage} />
       {strokes && (
         <AnnotationLayer
           strokes={isBitmapCurrent ? strokes : NO_STROKES}
           width={width}
           height={height}
-          zoom={zoom}
           drawing={isBitmapCurrent ? drawing : undefined}
         />
       )}

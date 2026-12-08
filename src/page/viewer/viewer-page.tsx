@@ -46,7 +46,7 @@ export function ViewerPage() {
 
   if (viewer.isError || (viewer.data && !part)) {
     return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-canvas text-center">
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-reader text-center">
         <FileWarning className="size-12 text-fg-subtle" />
         <p className="text-fg-muted">{text.notFound}</p>
         <Button onClick={() => navigate('/library', { replace: true })}>{commonText.backToLibrary}</Button>
@@ -55,7 +55,7 @@ export function ViewerPage() {
   }
 
   if (!viewer.data || !part || isWaitingForSetlist) {
-    return <div className="fixed inset-0 flex items-center justify-center bg-canvas"><Spinner className="size-7 animate-deferred-in" /></div>;
+    return <div className="fixed inset-0 flex items-center justify-center bg-reader"><Spinner className="size-7 animate-deferred-in" /></div>;
   }
 
   const setlistContext: SetlistContext | undefined = setlist.data && setlistIndex >= 0 && setlist.data.scores[setlistIndex]?.id === viewer.data.score.id

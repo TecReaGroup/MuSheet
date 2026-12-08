@@ -98,7 +98,7 @@ function SortableRow({ id, children }: { id: string; children: (dragHandle: Reac
     <li
       ref={setNodeRef}
       {...pressListeners}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn('relative select-none [-webkit-touch-callout:none]', isDragging && 'z-10 opacity-90 [&>*]:shadow-float')}
     >
       {children(handle)}

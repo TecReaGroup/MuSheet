@@ -12,7 +12,6 @@ interface PreferenceState {
   theme: ThemePreference;
   /** Only takes effect when the screen is wide enough to fit two pages at full height. */
   twoPageView: boolean;
-  nightScore: boolean;
   nextPageKeys: string[];
   previousPageKeys: string[];
   update: (patch: Partial<Omit<PreferenceState, 'update'>>) => void;
@@ -22,17 +21,16 @@ export const usePreferenceStore = create<PreferenceState>()(persist(
   set => ({
     theme: 'system',
     twoPageView: true,
-    nightScore: false,
     nextPageKeys: DEFAULT_NEXT_PAGE_KEYS,
     previousPageKeys: DEFAULT_PREVIOUS_PAGE_KEYS,
     update: patch => set(patch),
   }),
   {
     name: LOCAL_STORAGE_KEY.preference,
-    version: 2,
-    // v1 stored the removed half-page turn mode under `pageTurn`.
+    version: 3,
+    // v1 stored the removed half-page turn mode under `pageTurn`; v2 the night-score toggle now implied by the dark theme.
     migrate: persisted => {
-      const { pageTurn: _pageTurn, ...rest } = persisted as Record<string, unknown>;
+      const { pageTurn: _pageTurn, nightScore: _nightScore, ...rest } = persisted as Record<string, unknown>;
       return rest as unknown as PreferenceState;
     },
   },

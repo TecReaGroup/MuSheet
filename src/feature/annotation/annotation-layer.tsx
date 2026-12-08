@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { canvasPixelScale } from '@/shared/lib/canvas-pixel-scale';
 import { cn } from '@/shared/lib/class-name';
 import { ERASER_RADII_PX, strokeStyleFor, useAnnotationToolStore } from './annotation-tool-store';
+import { claimDrawingPointer } from './drawing-pointer-arbiter';
 import { findStrokeAt, paintStrokes } from './stroke-render';
 
 type Point = Stroke['points'][number];
@@ -16,8 +17,6 @@ interface AnnotationLayerProps {
   strokes: Stroke[];
   width: number;
   height: number;
-  /** Zoom the backing store should be sharp for; CSS size stays width×height. */
-  zoom: number;
   /** Present only while editing; without it the layer is display-only and lets gestures through. */
   drawing?: DrawingHandlers;
 }
@@ -27,10 +26,9 @@ interface ActiveGesture {
   points: Point[];
   /** Captured once per stroke: reading layout on every sample would force a reflow at stylus rate. */
   bounds: DOMRect;
+  /** Where the browser expects the pointer to go next; drawn live only, never saved, to hide about a frame of lag. */
+  predicted: Point[];
 }
-
-// Palm rejection: once a stylus has been seen, fingers stop drawing and go back to turning pages.
-let stylusDetected = false;
 
 const NO_PRESSURE = 0.5;
 // The live and committed canvases must blend with the page identically, or a stroke changes colour on release.
@@ -41,14 +39,15 @@ function toPoint(event: { clientX: number; clientY: number; pointerType: string;
   return [(event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height, pressure];
 }
 
-export function AnnotationLayer({ strokes, width, height, zoom, drawing }: AnnotationLayerProps) {
+export function AnnotationLayer({ strokes, width, height, drawing }: AnnotationLayerProps) {
+  const fingerDraws = useAnnotationToolStore(state => state.fingerDraws);
   const baseCanvas = useRef<HTMLCanvasElement>(null);
   const liveCanvas = useRef<HTMLCanvasElement>(null);
   const active = useRef<ActiveGesture | null>(null);
   const liveFrame = useRef(0);
   const strokesRef = useRef(strokes);
   strokesRef.current = strokes;
-  const pixelScale = canvasPixelScale(width, height, zoom);
+  const pixelScale = canvasPixelScale(width, height);
 
   // Layout effect: strokes must land in the same frame as the PDF bitmap they belong to.
   useLayoutEffect(() => {
@@ -57,15 +56,18 @@ export function AnnotationLayer({ strokes, width, height, zoom, drawing }: Annot
 
   useEffect(() => () => cancelAnimationFrame(liveFrame.current), []);
 
-  const shouldDraw = (event: PointerEvent) => {
-    if (!drawing) return false;
-    if (event.pointerType === 'pen') {
-      stylusDetected = true;
-      return true;
-    }
-    if (event.pointerType === 'touch') return !stylusDetected;
-    return event.button === 0;
-  };
+  // Fingers scroll natively over the page (touch-action allows it), so a stylus must cancel its own
+  // touch or it would scroll too. touchstart fires after pointerdown, so the claim is already known.
+  const isDrawingEnabled = drawing !== undefined;
+  useEffect(() => {
+    const canvas = liveCanvas.current;
+    if (!canvas) return;
+    const stopScrollWhileDrawing = (event: TouchEvent) => {
+      if (active.current) event.preventDefault();
+    };
+    canvas.addEventListener('touchstart', stopScrollWhileDrawing, { passive: false });
+    return () => canvas.removeEventListener('touchstart', stopScrollWhileDrawing);
+  }, [isDrawingEnabled]);
 
   const eraseAt = ([x, y]: Point) => {
     const radius = ERASER_RADII_PX[useAnnotationToolStore.getState().eraserLevel];
@@ -90,7 +92,8 @@ export function AnnotationLayer({ strokes, width, height, zoom, drawing }: Annot
       const gesture = active.current;
       const { tool, ...style } = useAnnotationToolStore.getState();
       if (!gesture || !liveCanvas.current || tool === 'eraser') return;
-      paintStrokes(liveCanvas.current, [{ tool, points: gesture.points, ...strokeStyleFor(tool, style) }], width, height, pixelScale);
+      const points = [...gesture.points, ...gesture.predicted];
+      paintStrokes(liveCanvas.current, [{ tool, points, ...strokeStyleFor(tool, style) }], width, height, pixelScale);
     });
   };
 
@@ -103,20 +106,18 @@ export function AnnotationLayer({ strokes, width, height, zoom, drawing }: Annot
     drawing?.onStroke({ tool, points: gesture.points, ...strokeStyleFor(tool, style) });
   };
 
+  const abandonStroke = () => {
+    active.current = null;
+    clearLive();
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!shouldDraw(event)) return;
-    if (active.current) {
-      // A second finger means a pinch, not a stroke: drop the stroke and hand both pointers to the stage zoom.
-      event.currentTarget.releasePointerCapture(active.current.pointerId);
-      active.current = null;
-      clearLive();
-      return;
-    }
+    if (active.current || !claimDrawingPointer(event.nativeEvent, abandonStroke)) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     const bounds = event.currentTarget.getBoundingClientRect();
     const point = toPoint(event, bounds);
-    active.current = { pointerId: event.pointerId, points: [point], bounds };
+    active.current = { pointerId: event.pointerId, points: [point], bounds, predicted: [] };
     if (useAnnotationToolStore.getState().tool === 'eraser') eraseAt(point);
     else scheduleLivePaint();
   };
@@ -133,7 +134,9 @@ export function AnnotationLayer({ strokes, width, height, zoom, drawing }: Annot
       if (isErasing) eraseAt(point);
       else if (gesture.points.length < MAX_POINTS_PER_STROKE) gesture.points.push(point);
     }
-    if (!isErasing) scheduleLivePaint();
+    if (isErasing) return;
+    gesture.predicted = (event.nativeEvent.getPredictedEvents?.() ?? []).map(sample => toPoint(sample, gesture.bounds));
+    scheduleLivePaint();
   };
 
   const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -149,8 +152,8 @@ export function AnnotationLayer({ strokes, width, height, zoom, drawing }: Annot
       {drawing && (
         <canvas
           ref={liveCanvas}
-          style={{ width, height }}
-          className={cn('pointer-events-auto absolute inset-0 cursor-crosshair touch-none', PAGE_BLEND_STYLE)}
+          style={{ width, height, touchAction: fingerDraws ? 'none' : 'pan-x pan-y' }}
+          className={cn('pointer-events-auto absolute inset-0 cursor-crosshair', PAGE_BLEND_STYLE)}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

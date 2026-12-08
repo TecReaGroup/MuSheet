@@ -8,9 +8,9 @@ const PIXEL_WIDTH_STEP = 64;
 
 const bitmaps = new Map<string, Promise<ImageBitmap>>();
 
-/** Backing-store width for a page shown at `cssWidth`×`cssHeight`, multiplied by zoom and device pixel ratio. */
-export function pagePixelWidth(cssWidth: number, cssHeight: number, zoom: number) {
-  const width = cssWidth * canvasPixelScale(cssWidth, cssHeight, zoom);
+/** Backing-store width for a page shown at `cssWidth`×`cssHeight`. */
+export function pagePixelWidth(cssWidth: number, cssHeight: number) {
+  const width = cssWidth * canvasPixelScale(cssWidth, cssHeight);
   return Math.max(PIXEL_WIDTH_STEP, Math.round(width / PIXEL_WIDTH_STEP) * PIXEL_WIDTH_STEP);
 }
 

@@ -10,8 +10,6 @@ interface SettingText {
   themeLight: string;
   themeDark: string;
   interfaceLanguage: string;
-  nightScore: string;
-  nightScoreDescription: string;
   twoPageView: string;
   twoPageViewDescription: string;
   partName: string;
@@ -35,8 +33,6 @@ export const SETTING_TEXT = defineText<SettingText>({
     themeLight: '浅色',
     themeDark: '深色',
     interfaceLanguage: '界面语言',
-    nightScore: '夜间乐谱',
-    nightScoreDescription: '反转乐谱颜色，适合暗场演出',
     twoPageView: '双页显示',
     twoPageViewDescription: '横屏时并排显示两页',
     partName: '声部',
@@ -58,8 +54,6 @@ export const SETTING_TEXT = defineText<SettingText>({
     themeLight: 'Light',
     themeDark: 'Dark',
     interfaceLanguage: 'Language',
-    nightScore: 'Night reading mode',
-    nightScoreDescription: 'Inverts score colors for dark stages.',
     twoPageView: 'Two-page view',
     twoPageViewDescription: 'Shows two pages side by side in landscape.',
     partName: 'Parts',

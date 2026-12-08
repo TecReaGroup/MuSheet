@@ -27,7 +27,7 @@ const MORE_MENU_OFFSET = 9;
 export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFallback, setlistName, onSwitchPart, onOpenSetlist }: ViewerTopBarProps) {
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
-  const { nightScore, twoPageView, update } = usePreferenceStore(useShallow(({ nightScore, twoPageView, update }) => ({ nightScore, twoPageView, update })));
+  const { twoPageView, update } = usePreferenceStore(useShallow(({ twoPageView, update }) => ({ twoPageView, update })));
 
   return (
     <header
@@ -38,9 +38,12 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
       )}
     >
       <div className="flex h-14 items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
-        <BackButton fallback={backFallback} />
+        {/* Equal-growing side slots keep the title centred on the bar whichever buttons are present. */}
+        <div className="flex flex-1 basis-0">
+          <BackButton fallback={backFallback} />
+        </div>
 
-        <div className="flex min-w-0 flex-1 justify-center">
+        <div className="flex min-w-0 justify-center">
           <Menu>
             <MenuTrigger asChild>
               <button type="button" className="min-w-0 max-w-full rounded-card px-3 py-1 text-center hover:bg-muted">
@@ -64,18 +67,19 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
           </Menu>
         </div>
 
-        {onOpenSetlist && <IconButton label={commonText.setlist} className="text-fg-quiet" onClick={onOpenSetlist}><ListMusic /></IconButton>}
-        <Menu>
-          <MenuTrigger asChild>
-            <IconButton label={commonText.more} className="text-fg-quiet"><Ellipsis /></IconButton>
-          </MenuTrigger>
-          <MenuContent sideOffset={MORE_MENU_OFFSET}>
-            {isSpreadAvailable && (
-              <MenuCheckItem checked={twoPageView} onCheckedChange={checked => update({ twoPageView: checked })}>{text.twoPageView}</MenuCheckItem>
-            )}
-            <MenuCheckItem checked={nightScore} onCheckedChange={checked => update({ nightScore: checked })}>{text.nightScore}</MenuCheckItem>
-          </MenuContent>
-        </Menu>
+        <div className="flex flex-1 basis-0 justify-end gap-1">
+          {onOpenSetlist && <IconButton label={commonText.setlist} className="text-fg-quiet" onClick={onOpenSetlist}><ListMusic /></IconButton>}
+          {isSpreadAvailable && (
+            <Menu>
+              <MenuTrigger asChild>
+                <IconButton label={commonText.more} className="text-fg-quiet"><Ellipsis /></IconButton>
+              </MenuTrigger>
+              <MenuContent sideOffset={MORE_MENU_OFFSET}>
+                <MenuCheckItem checked={twoPageView} onCheckedChange={checked => update({ twoPageView: checked })}>{text.twoPageView}</MenuCheckItem>
+              </MenuContent>
+            </Menu>
+          )}
+        </div>
       </div>
     </header>
   );

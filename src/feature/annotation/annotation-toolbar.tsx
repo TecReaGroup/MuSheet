@@ -1,4 +1,4 @@
-import { Check, Eraser, Highlighter, PenLine, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { Check, Eraser, Hand, Highlighter, PenLine, Redo2, Trash2, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
@@ -13,6 +13,7 @@ const TOOLBAR_TEXT = defineText({
     pen: '钢笔',
     highlighter: '荧光笔',
     eraser: '橡皮擦',
+    fingerDraws: '手指绘制',
     redo: '重做',
     clearPage: '清空本页',
     done: '完成',
@@ -24,6 +25,7 @@ const TOOLBAR_TEXT = defineText({
     pen: 'Pen',
     highlighter: 'Highlighter',
     eraser: 'Eraser',
+    fingerDraws: 'Draw with finger',
     redo: 'Redo',
     clearPage: 'Clear page',
     done: 'Done',
@@ -69,7 +71,7 @@ function SizePicker({ selected, labelFor, onSelect }: { selected: SizeLevel; lab
 }
 
 export function AnnotationToolbar({ book, page, onDone }: AnnotationToolbarProps) {
-  const { tool, penColor, highlighterColor, widthLevel, eraserLevel, update } = useAnnotationToolStore(useShallow(({ tool, penColor, highlighterColor, widthLevel, eraserLevel, update }) => ({ tool, penColor, highlighterColor, widthLevel, eraserLevel, update })));
+  const { tool, penColor, highlighterColor, widthLevel, eraserLevel, fingerDraws, update } = useAnnotationToolStore(useShallow(({ tool, penColor, highlighterColor, widthLevel, eraserLevel, fingerDraws, update }) => ({ tool, penColor, highlighterColor, widthLevel, eraserLevel, fingerDraws, update })));
   const colors = tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
   const activeColor = tool === 'highlighter' ? highlighterColor : penColor;
   const selectTool = (next: DrawingTool) => update({ tool: next });
@@ -82,6 +84,8 @@ export function AnnotationToolbar({ book, page, onDone }: AnnotationToolbarProps
         <ToolToggle label={text.pen} active={tool === 'pen'} onClick={() => selectTool('pen')}><PenLine /></ToolToggle>
         <ToolToggle label={text.highlighter} active={tool === 'highlighter'} onClick={() => selectTool('highlighter')}><Highlighter /></ToolToggle>
         <ToolToggle label={text.eraser} active={tool === 'eraser'} onClick={() => selectTool('eraser')}><Eraser /></ToolToggle>
+        <div className="mx-1 h-6 w-px bg-border" />
+        <ToolToggle label={text.fingerDraws} active={fingerDraws} onClick={() => update({ fingerDraws: !fingerDraws })}><Hand /></ToolToggle>
         <div className="mx-1 h-6 w-px bg-border" />
         <IconButton label={commonText.undo} disabled={!book.canUndo(page)} onClick={() => book.undo(page)}><Undo2 /></IconButton>
         <IconButton label={text.redo} disabled={!book.canRedo(page)} onClick={() => book.redo(page)}><Redo2 /></IconButton>

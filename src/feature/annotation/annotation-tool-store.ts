@@ -21,6 +21,8 @@ interface AnnotationToolState {
   highlighterColor: string;
   widthLevel: SizeLevel;
   eraserLevel: SizeLevel;
+  /** Off: only a stylus or mouse draws and fingers scroll and zoom, as in GoodNotes. On: one finger draws too. */
+  fingerDraws: boolean;
   update: (patch: Partial<Omit<AnnotationToolState, 'update'>>) => void;
 }
 
@@ -31,6 +33,7 @@ export const useAnnotationToolStore = create<AnnotationToolState>()(persist(
     highlighterColor: HIGHLIGHTER_COLORS[0],
     widthLevel: 1,
     eraserLevel: 1,
+    fingerDraws: false,
     update: patch => set(patch),
   }),
   { name: LOCAL_STORAGE_KEY.annotationTool, version: 1 },

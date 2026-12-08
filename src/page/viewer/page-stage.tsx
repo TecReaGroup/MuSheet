@@ -13,16 +13,17 @@ interface PageStageProps {
   layout: ViewLayout;
   page: number;
   box: ElementSize;
-  /** Receives the live zoom transform, written outside React. */
+  /** Receives the live pinch stretch, written outside React. */
   contentRef: (element: HTMLElement | null) => void;
-  renderZoom: number;
-  isNightScore: boolean;
+  /** Zoom the content is laid out at; the live gesture transform scales relative to it. */
+  layoutScale: number;
   strokesFor: (page: number) => Stroke[] | undefined;
   drawingFor: (page: number) => DrawingHandlers | undefined;
 }
 
-export function PageStage({ pdf, layout, page, box, contentRef, renderZoom, isNightScore, strokesFor, drawingFor }: PageStageProps) {
-  const area = { width: Math.max(0, box.width - STAGE_MARGIN_PX * 2), height: Math.max(0, box.height - STAGE_MARGIN_PX * 2) };
+export function PageStage({ pdf, layout, page, box, contentRef, layoutScale, strokesFor, drawingFor }: PageStageProps) {
+  const margin = STAGE_MARGIN_PX * layoutScale;
+  const area = { width: Math.max(0, box.width * layoutScale - margin * 2), height: Math.max(0, box.height * layoutScale - margin * 2) };
   const pageCount = pdf.pageSizes.length;
 
   // Slots are keyed by position, not page number, so a turn repaints the same canvas
@@ -36,7 +37,6 @@ export function PageStage({ pdf, layout, page, box, contentRef, renderZoom, isNi
         pageNumber={pageNumber}
         width={fitted.width}
         height={fitted.height}
-        zoom={renderZoom}
         strokes={strokesFor(pageNumber)}
         drawing={drawingFor(pageNumber)}
       />
@@ -54,12 +54,14 @@ export function PageStage({ pdf, layout, page, box, contentRef, renderZoom, isNi
     : renderPage('single', page, area);
 
   return (
-    <div ref={contentRef} className="absolute inset-0 origin-top-left">
-      {/* Filter sits inside the transformed layer so a pinch only moves pixels, never re-filters them. */}
-      <div
-        className="flex size-full items-center justify-center"
-        style={{ filter: isNightScore ? 'invert(1) hue-rotate(180deg)' : undefined }}
-      >
+    <div
+      ref={contentRef}
+      className="absolute left-0 top-0 origin-top-left will-change-transform"
+      style={{ width: box.width * layoutScale, height: box.height * layoutScale }}
+    >
+      {/* Dark theme inverts the score (see --reader-invert).
+          Filter sits inside the transformed layer so a pinch only moves pixels, never re-filters them. */}
+      <div className="flex size-full items-center justify-center dark:invert-(--reader-invert) dark:hue-rotate-180">
         {content}
       </div>
     </div>

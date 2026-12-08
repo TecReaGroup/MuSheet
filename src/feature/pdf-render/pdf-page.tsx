@@ -9,8 +9,6 @@ interface PdfPageProps {
   pageNumber: number;
   width: number;
   height: number;
-  /** Zoom factor the backing store should be sharp for; CSS size stays width×height. */
-  zoom: number;
   /** Called synchronously after a bitmap lands, so overlays can commit in the same frame. */
   onPaint: (pageNumber: number) => void;
 }
@@ -19,9 +17,9 @@ interface PdfPageProps {
  * Paints a cached page bitmap. The previous bitmap stays visible until the new one is ready,
  * so zoom re-renders and prefetched page turns never flash white.
  */
-export function PdfPage({ pdf, pageNumber, width, height, zoom, onPaint }: PdfPageProps) {
+export function PdfPage({ pdf, pageNumber, width, height, onPaint }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pixelWidth = pagePixelWidth(width, height, zoom);
+  const pixelWidth = pagePixelWidth(width, height);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,5 +43,5 @@ export function PdfPage({ pdf, pageNumber, width, height, zoom, onPaint }: PdfPa
 /** Warms the bitmap cache for a page that is about to be shown. */
 export function prefetchPdfPage(pdf: LoadedPdf, pageNumber: number, width: number, height: number) {
   if (pageNumber < 1 || pageNumber > pdf.pageSizes.length) return;
-  renderPageBitmap(pdf, pageNumber, pagePixelWidth(width, height, 1)).catch(() => undefined);
+  renderPageBitmap(pdf, pageNumber, pagePixelWidth(width, height)).catch(() => undefined);
 }

@@ -59,7 +59,6 @@ function describePage(page: number, layout: ViewLayout, pageCount: number) {
 export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreReaderProps) {
   const navigate = useNavigate();
   const isTwoPageView = usePreferenceStore(state => state.twoPageView);
-  const isNightScore = usePreferenceStore(state => state.nightScore);
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
   const pdfState = usePdfDocument(part.sha256);
@@ -154,8 +153,8 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
   const pageLabel = describePage(page, layout, pageCount);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-canvas text-fg">
-      <div ref={stageRef} className="absolute inset-0 touch-none select-none" {...gesture.bind}>
+    <div className="fixed inset-0 overflow-hidden bg-reader text-fg">
+      <div ref={stageRef} className="absolute inset-0 select-none scrollbar-none" {...gesture.stageProps}>
         {pdf && box.width > 0 && (
           <PageStage
             pdf={pdf}
@@ -163,8 +162,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             page={page}
             box={box}
             contentRef={gesture.contentRef}
-            renderZoom={gesture.settledScale}
-            isNightScore={isNightScore}
+            layoutScale={gesture.layoutScale}
             strokesFor={page => (book.isSettled ? book.strokesOf(page) : undefined)}
             drawingFor={page => (isEditing && book.isLoaded ? {
               onStroke: stroke => {
