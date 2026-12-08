@@ -40,17 +40,16 @@ export function paintStroke(context: CanvasRenderingContext2D, stroke: Stroke, w
   context.restore();
 }
 
-/** Clears and repaints a canvas whose CSS size is width×height at the device pixel ratio. */
-export function paintStrokes(canvas: HTMLCanvasElement, strokes: Stroke[], width: number, height: number) {
-  const ratio = window.devicePixelRatio || 1;
-  const pixelWidth = Math.round(width * ratio);
-  const pixelHeight = Math.round(height * ratio);
+/** Clears and repaints a canvas whose CSS size is width×height, at `pixelScale` backing pixels per CSS pixel. */
+export function paintStrokes(canvas: HTMLCanvasElement, strokes: Stroke[], width: number, height: number, pixelScale: number) {
+  const pixelWidth = Math.round(width * pixelScale);
+  const pixelHeight = Math.round(height * pixelScale);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
     canvas.width = pixelWidth;
     canvas.height = pixelHeight;
   }
   const context = canvas.getContext('2d')!;
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   context.clearRect(0, 0, width, height);
   for (const stroke of strokes) paintStroke(context, stroke, width, height);
 }

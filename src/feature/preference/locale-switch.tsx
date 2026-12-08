@@ -1,9 +1,10 @@
+import { useShallow } from 'zustand/react/shallow';
 import { LOCALES, useLocaleStore, type Locale } from '@/shared/i18n/locale-store';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { LOCALE_LABEL } from './locale-menu';
 
 export function LocaleSwitch({ label }: { label: string }) {
-  const { locale, setLocale } = useLocaleStore();
+  const { locale, setLocale } = useLocaleStore(useShallow(({ locale, setLocale }) => ({ locale, setLocale })));
   return (
     <SegmentedControl<Locale>
       label={label}

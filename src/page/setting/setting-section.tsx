@@ -1,6 +1,7 @@
 import { BookOpen, ExternalLink, Github, Info, Languages, Monitor, Moon, MoonStar, Palette, Server, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Navigate } from 'react-router';
+import { useShallow } from 'zustand/react/shallow';
 import { useSession } from '@/feature/auth/session-api';
 import { LibraryStatPanel } from '@/feature/library-stat/library-stat-panel';
 import { LocaleSwitch } from '@/feature/preference/locale-switch';
@@ -20,7 +21,7 @@ import { SETTING_TEXT, type SettingSectionKey } from './setting-text';
 const REPOSITORY_URL = 'https://github.com/TecReaGroup/MuSheet';
 
 function AppearanceSection() {
-  const { theme, nightScore, twoPageView, update } = usePreferenceStore();
+  const { theme, nightScore, twoPageView, update } = usePreferenceStore(useShallow(({ theme, nightScore, twoPageView, update }) => ({ theme, nightScore, twoPageView, update })));
   const text = useText(SETTING_TEXT);
   return (
     <SettingGroup>

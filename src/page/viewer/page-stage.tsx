@@ -2,7 +2,6 @@ import type { Stroke } from '@contract/api';
 import type { DrawingHandlers } from '@/feature/annotation/annotation-layer';
 import type { LoadedPdf } from '@/feature/pdf-render/pdf-document-cache';
 import { fitInto, type ViewLayout } from '@/feature/page-turn/view-position';
-import type { ZoomTransform } from '@/feature/viewer-gesture/use-viewer-gesture';
 import type { ElementSize } from '@/shared/lib/use-element-size';
 import { PageView } from './page-view';
 
@@ -14,14 +13,15 @@ interface PageStageProps {
   layout: ViewLayout;
   page: number;
   box: ElementSize;
-  transform: ZoomTransform;
+  /** Receives the live zoom transform, written outside React. */
+  contentRef: (element: HTMLElement | null) => void;
   renderZoom: number;
   isNightScore: boolean;
   strokesFor: (page: number) => Stroke[] | undefined;
   drawingFor: (page: number) => DrawingHandlers | undefined;
 }
 
-export function PageStage({ pdf, layout, page, box, transform, renderZoom, isNightScore, strokesFor, drawingFor }: PageStageProps) {
+export function PageStage({ pdf, layout, page, box, contentRef, renderZoom, isNightScore, strokesFor, drawingFor }: PageStageProps) {
   const area = { width: Math.max(0, box.width - STAGE_MARGIN_PX * 2), height: Math.max(0, box.height - STAGE_MARGIN_PX * 2) };
   const pageCount = pdf.pageSizes.length;
 
@@ -54,15 +54,14 @@ export function PageStage({ pdf, layout, page, box, transform, renderZoom, isNig
     : renderPage('single', page, area);
 
   return (
-    <div
-      className="absolute inset-0 flex items-center justify-center"
-      style={{
-        transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-        transformOrigin: '0 0',
-        filter: isNightScore ? 'invert(1) hue-rotate(180deg)' : undefined,
-      }}
-    >
-      {content}
+    <div ref={contentRef} className="absolute inset-0 origin-top-left">
+      {/* Filter sits inside the transformed layer so a pinch only moves pixels, never re-filters them. */}
+      <div
+        className="flex size-full items-center justify-center"
+        style={{ filter: isNightScore ? 'invert(1) hue-rotate(180deg)' : undefined }}
+      >
+        {content}
+      </div>
     </div>
   );
 }

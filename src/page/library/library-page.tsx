@@ -119,7 +119,7 @@ export function LibraryPage({ space }: { space: Space }) {
                 ]}
               />
               <div className="flex flex-1 gap-2">
-                <SearchField className="h-10 flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
+                <SearchField className="h-10.5 flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
                 <SortMenu state={sortState} onSelect={sort => selectSort(collection, sort)} />
               </div>
             </div>

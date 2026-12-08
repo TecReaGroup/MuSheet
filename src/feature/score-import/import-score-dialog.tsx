@@ -2,6 +2,7 @@ import type { ScoreSummary } from '@contract/api';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { useShallow } from 'zustand/react/shallow';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { importScore, useScoreList } from '@/entity/score/score-api';
 import { useTitleSuggestions } from '@/entity/score/title-suggestion';
@@ -50,7 +51,7 @@ function findMatchingScore(scores: ScoreSummary[], title: string, composer: stri
 }
 
 export function ImportScoreDialog() {
-  const { isOpen, space, close, takeIncomingFiles, incomingFiles } = useImportDialogStore();
+  const { isOpen, space, close, takeIncomingFiles, incomingFiles } = useImportDialogStore(useShallow(({ isOpen, space, close, takeIncomingFiles, incomingFiles }) => ({ isOpen, space, close, takeIncomingFiles, incomingFiles })));
   const { upload, selectFiles, reset: resetUpload } = usePdfUpload();
   const [title, setTitle] = useState('');
   const [composer, setComposer] = useState('');

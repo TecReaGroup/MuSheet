@@ -1,5 +1,6 @@
 import type { PartView, ScoreSummary } from '@contract/api';
 import { ChevronDown, Ellipsis, ListMusic } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { usePreferenceStore } from '@/feature/preference/preference-store';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
@@ -26,7 +27,7 @@ const MORE_MENU_OFFSET = 9;
 export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFallback, setlistName, onSwitchPart, onOpenSetlist }: ViewerTopBarProps) {
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
-  const { nightScore, twoPageView, update } = usePreferenceStore();
+  const { nightScore, twoPageView, update } = usePreferenceStore(useShallow(({ nightScore, twoPageView, update }) => ({ nightScore, twoPageView, update })));
 
   return (
     <header

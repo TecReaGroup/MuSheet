@@ -1,5 +1,6 @@
 import { Check, Eraser, Highlighter, PenLine, Redo2, Trash2, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
@@ -68,7 +69,7 @@ function SizePicker({ selected, labelFor, onSelect }: { selected: SizeLevel; lab
 }
 
 export function AnnotationToolbar({ book, page, onDone }: AnnotationToolbarProps) {
-  const { tool, penColor, highlighterColor, widthLevel, eraserLevel, update } = useAnnotationToolStore();
+  const { tool, penColor, highlighterColor, widthLevel, eraserLevel, update } = useAnnotationToolStore(useShallow(({ tool, penColor, highlighterColor, widthLevel, eraserLevel, update }) => ({ tool, penColor, highlighterColor, widthLevel, eraserLevel, update })));
   const colors = tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
   const activeColor = tool === 'highlighter' ? highlighterColor : penColor;
   const selectTool = (next: DrawingTool) => update({ tool: next });

@@ -1,5 +1,6 @@
 import { BPM_MAX, BPM_MIN } from '@contract/api';
 import { Minus, Plus } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { defineText, useText } from '@/shared/i18n/text';
 import { useHoldRepeat } from '@/shared/lib/use-hold-repeat';
 import { Button, IconButton } from '@/shared/ui/button';
@@ -36,7 +37,7 @@ function tempoMarking(bpm: number) {
 }
 
 export function MetronomePanel() {
-  const { bpm, isPlaying, setBpm, toggle } = useMetronomeStore();
+  const { bpm, isPlaying, setBpm, toggle } = useMetronomeStore(useShallow(({ bpm, isPlaying, setBpm, toggle }) => ({ bpm, isPlaying, setBpm, toggle })));
   const decrease = useHoldRepeat(() => setBpm(useMetronomeStore.getState().bpm - 1));
   const increase = useHoldRepeat(() => setBpm(useMetronomeStore.getState().bpm + 1));
   const tap = useTapTempo(setBpm);

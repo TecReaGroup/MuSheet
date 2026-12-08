@@ -42,6 +42,7 @@ export function PageView({ pdf, pageNumber, width, height, zoom, strokes, drawin
           strokes={isBitmapCurrent ? strokes : NO_STROKES}
           width={width}
           height={height}
+          zoom={zoom}
           drawing={isBitmapCurrent ? drawing : undefined}
         />
       )}

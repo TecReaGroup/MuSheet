@@ -8,8 +8,10 @@ const MAX_ZOOM = 4;
 // Pinching back to within this of 1× snaps to "not zoomed" so swipe-to-turn comes back.
 const ZOOM_SNAP = 1.05;
 const WHEEL_ZOOM_SPEED = 0.01;
+// Pages re-render sharp only once the zoom has held still this long; mid-gesture they are scaled bitmaps.
+const ZOOM_SETTLE_DELAY_MS = 200;
 
-export interface ZoomTransform {
+interface ZoomTransform {
   scale: number;
   x: number;
   y: number;
@@ -52,23 +54,66 @@ function clampTransform(transform: ZoomTransform, width: number, height: number)
  * Tap / swipe / pinch / pan recogniser for the score stage. Hand-rolled on Pointer Events
  * because page turning and zoom must share one pointer model with the annotation layer,
  * which stops propagation for strokes it draws.
+ *
+ * The live transform bypasses React: it is written to `contentRef`'s style once per frame,
+ * and only `settledScale` (what pages should render sharp at) goes through state. Routing every
+ * pointer move through state re-rendered the whole reader and re-rasterised pages mid-pinch.
  */
 export function useViewerGesture(stageRef: RefObject<HTMLElement | null>, callbacks: GestureCallbacks) {
-  const [transform, setTransform] = useState<ZoomTransform>(IDENTITY);
+  const [settledScale, setSettledScale] = useState(1);
+  const transformRef = useRef(IDENTITY);
+  const contentElement = useRef<HTMLElement | null>(null);
+  const paintFrame = useRef(0);
+  const settleTimer = useRef(0);
   const pointers = useRef(new Map<number, TrackedPointer>());
   const pinch = useRef<PinchStart | null>(null);
   const hadMultiTouch = useRef(false);
-  const transformRef = useRef(transform);
-  transformRef.current = transform;
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  const applyTransform = useCallback((next: ZoomTransform, element: HTMLElement) => {
-    const clamped = clampTransform(next, element.clientWidth, element.clientHeight);
-    setTransform(clamped.scale < ZOOM_SNAP && !pinch.current ? IDENTITY : clamped);
+  const paintTransform = useCallback(() => {
+    paintFrame.current = 0;
+    const element = contentElement.current;
+    if (!element) return;
+    const { scale, x, y } = transformRef.current;
+    element.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   }, []);
 
-  const resetZoom = useCallback(() => setTransform(IDENTITY), []);
+  const settle = useCallback(() => {
+    if (contentElement.current) contentElement.current.style.willChange = '';
+    setSettledScale(transformRef.current.scale);
+  }, []);
+
+  const moveTo = useCallback((next: ZoomTransform) => {
+    transformRef.current = next;
+    // Promoted only while moving: a permanent layer would pin its raster scale and keep pages blurry after settling.
+    if (contentElement.current) contentElement.current.style.willChange = 'transform';
+    if (!paintFrame.current) paintFrame.current = requestAnimationFrame(paintTransform);
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(settle, ZOOM_SETTLE_DELAY_MS);
+  }, [paintTransform, settle]);
+
+  const applyTransform = useCallback((next: ZoomTransform, element: HTMLElement) => {
+    const clamped = clampTransform(next, element.clientWidth, element.clientHeight);
+    moveTo(clamped.scale < ZOOM_SNAP && !pinch.current ? IDENTITY : clamped);
+  }, [moveTo]);
+
+  const resetZoom = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    transformRef.current = IDENTITY;
+    paintTransform();
+    settle();
+  }, [paintTransform, settle]);
+
+  const contentRef = useCallback((element: HTMLElement | null) => {
+    contentElement.current = element;
+    if (element) paintTransform();
+  }, [paintTransform]);
+
+  useEffect(() => () => {
+    cancelAnimationFrame(paintFrame.current);
+    window.clearTimeout(settleTimer.current);
+  }, []);
 
   const localPoint = (event: PointerEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -173,7 +218,9 @@ export function useViewerGesture(stageRef: RefObject<HTMLElement | null>, callba
   }, [stageRef, applyTransform]);
 
   return {
-    transform,
+    /** Attach to the element the zoom transform applies to. */
+    contentRef,
+    settledScale,
     resetZoom,
     bind: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
   };

@@ -1,4 +1,5 @@
 import { ChevronDown, Globe } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { Menu, MenuCheckItem, MenuContent, MenuTrigger } from '@/shared/ui/menu';
 import { LOCALES, useLocaleStore, type Locale } from '@/shared/i18n/locale-store';
 
@@ -9,7 +10,7 @@ export const LOCALE_LABEL: Record<Locale, string> = {
 };
 
 export function LocaleMenu() {
-  const { locale, setLocale } = useLocaleStore();
+  const { locale, setLocale } = useLocaleStore(useShallow(({ locale, setLocale }) => ({ locale, setLocale })));
 
   return (
     <Menu modal={false}>

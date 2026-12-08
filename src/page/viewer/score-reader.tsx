@@ -29,7 +29,6 @@ import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { readText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { log } from '@/shared/lib/logger';
-import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { useElementSize } from '@/shared/lib/use-element-size';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
@@ -38,8 +37,6 @@ import { PageTurnButton } from './page-turn-button';
 import { ViewerBottomBar } from './viewer-bottom-bar';
 import { ViewerTopBar } from './viewer-top-bar';
 import { VIEWER_TEXT } from './viewer-text';
-
-const ZOOM_RENDER_DELAY_MS = 200;
 
 export interface SetlistContext {
   setlist: SetlistDetail;
@@ -61,7 +58,8 @@ function describePage(page: number, layout: ViewLayout, pageCount: number) {
 /** The reading surface for one part. Mounted per part (keyed by part id) so all reading state starts fresh. */
 export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreReaderProps) {
   const navigate = useNavigate();
-  const preference = usePreferenceStore();
+  const isTwoPageView = usePreferenceStore(state => state.twoPageView);
+  const isNightScore = usePreferenceStore(state => state.nightScore);
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
   const pdfState = usePdfDocument(part.sha256);
@@ -81,7 +79,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
 
   const pageCount = pdf?.pageSizes.length ?? part.pageCount;
   const isSpreadAvailable = canShowSpread(box);
-  const layout: ViewLayout = preference.twoPageView && isSpreadAvailable ? 'spread' : 'single';
+  const layout: ViewLayout = isTwoPageView && isSpreadAvailable ? 'spread' : 'single';
   // In a spread the toolbar's undo/redo/clear act on the sheet last drawn on.
   const toolbarPage = layout === 'spread' && lastDrawnPage === page + 1 ? lastDrawnPage : page;
 
@@ -121,9 +119,6 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
     },
     onSwipe: direction => turn(direction),
   });
-  const settledZoom = useDebouncedValue(gesture.transform.scale, ZOOM_RENDER_DELAY_MS);
-  // Zooming out (or a reset on page turn) applies immediately; zooming in waits for the gesture to settle.
-  const renderZoom = Math.min(gesture.transform.scale, settledZoom);
 
   function turn(direction: 'next' | 'previous') {
     if (!pdf) return;
@@ -167,9 +162,9 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             layout={layout}
             page={page}
             box={box}
-            transform={gesture.transform}
-            renderZoom={renderZoom}
-            isNightScore={preference.nightScore}
+            contentRef={gesture.contentRef}
+            renderZoom={gesture.settledScale}
+            isNightScore={isNightScore}
             strokesFor={page => (book.isSettled ? book.strokesOf(page) : undefined)}
             drawingFor={page => (isEditing && book.isLoaded ? {
               onStroke: stroke => {

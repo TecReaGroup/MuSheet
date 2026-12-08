@@ -1,6 +1,7 @@
 import type { Space } from '@contract/api';
 import { useNavigate } from 'react-router';
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { useCreateSetlist } from '@/entity/setlist/setlist-api';
 import { defineText, useText } from '@/shared/i18n/text';
 import { SetlistFormDialog } from './setlist-form-dialog';
@@ -34,7 +35,7 @@ const CREATE_SETLIST_TEXT = defineText({
 
 /** Mounted once in the root layout so any page can open it through the store. */
 export function CreateSetlistDialog() {
-  const { isOpen, space, close } = useCreateSetlistDialogStore();
+  const { isOpen, space, close } = useCreateSetlistDialogStore(useShallow(({ isOpen, space, close }) => ({ isOpen, space, close })));
   const createSetlist = useCreateSetlist();
   const navigate = useNavigate();
   const text = useText(CREATE_SETLIST_TEXT);
