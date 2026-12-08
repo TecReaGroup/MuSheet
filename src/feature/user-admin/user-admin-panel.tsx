@@ -114,9 +114,10 @@ function ResetPasswordDialog({ user, onClose }: { user: ManagedUserView | null; 
 }
 
 const USER_ROW_SKELETON_COUNT = 2;
-const VISIBLE_USER_ROWS = 5;
+// A half-visible last row hints that the list scrolls.
+const VISIBLE_USER_ROWS = 4.72;
 // One UserRow: py-3 (1.5rem) around the size-9 avatar (2.25rem), plus the 1px divider between rows.
-const USER_LIST_MAX_HEIGHT = `calc(${VISIBLE_USER_ROWS} * 3.75rem + ${VISIBLE_USER_ROWS - 1}px)`;
+const USER_LIST_MAX_HEIGHT = `calc(${VISIBLE_USER_ROWS} * 3.75rem + ${Math.floor(VISIBLE_USER_ROWS)}px)`;
 
 function UserRowSkeleton() {
   return (
