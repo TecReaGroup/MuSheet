@@ -7,8 +7,12 @@ import { ScoreDetailPage } from '@/page/score-detail/score-detail-page';
 import { SetlistDetailPage } from '@/page/setlist-detail/setlist-detail-page';
 import { SETTING_ROUTE } from '@/page/setting/setting-layout';
 import { ViewerPage } from '@/page/viewer/viewer-page';
+import type { PageHandle } from '@/shared/ui/page-outlet';
 import { AppShell, ScrollPageLayout } from './app-shell';
 import { RootLayout } from './root-layout';
+
+// Personal and team libraries are one page; sharing a page key keeps its header mounted across the switch.
+const LIBRARY_HANDLE: PageHandle = { pageKey: 'library' };
 
 export const router = createBrowserRouter([
   { path: 'login', element: <LoginPage /> },
@@ -31,8 +35,8 @@ export const router = createBrowserRouter([
               // Home sets its header on a full-bleed wash on touch layouts, so it lays out its own ScrollContent.
               { index: true, element: <HomePage /> },
               // Library pins its header and scrolls only the collection, so it lays out its own ScrollContent.
-              { path: 'library', element: <LibraryPage key="personal" space="personal" /> },
-              { path: 'team', element: <LibraryPage key="team" space="team" /> },
+              { path: 'library', element: <LibraryPage space="personal" />, handle: LIBRARY_HANDLE },
+              { path: 'team', element: <LibraryPage space="team" />, handle: LIBRARY_HANDLE },
             ],
           },
           SETTING_ROUTE,

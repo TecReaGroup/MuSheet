@@ -53,35 +53,36 @@ interface CollectionProps {
 function ScoreCollection({ space, query }: CollectionProps) {
   const text = useText(LIBRARY_TEXT);
   const sortState = useLibrarySortStore(state => state.score);
-  const { data, isPending } = useScoreList({ space, query: query || undefined, ...sortState });
+  const { data, isPending, isPlaceholderData } = useScoreList({ space, query: query || undefined, ...sortState });
   if (isPending) return <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />;
   if (!data || data.length === 0) {
     return query
       ? <EmptyState icon={<SearchX />} title={text.noMatchingScores} />
       : <EmptyState icon={<Music />} title={text.noScoresTitle} description={text.noScoresDescription[space]} />;
   }
-  return <CardGrid>{data.map(score => <ScoreListItem key={score.id} score={score} />)}</CardGrid>;
+  return <CardGrid isStale={isPlaceholderData}>{data.map(score => <ScoreListItem key={score.id} score={score} />)}</CardGrid>;
 }
 
 function SetlistCollection({ space, query }: CollectionProps) {
   const text = useText(LIBRARY_TEXT);
   const sortState = useLibrarySortStore(state => state.setlist);
-  const { data, isPending } = useSetlistList({ space, query: query || undefined, ...sortState });
+  const { data, isPending, isPlaceholderData } = useSetlistList({ space, query: query || undefined, ...sortState });
   if (isPending) return <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />;
   if (!data || data.length === 0) {
     return query
       ? <EmptyState icon={<SearchX />} title={text.noMatchingSetlists} />
       : <EmptyState icon={<ListMusic />} title={text.noSetlistsTitle} description={text.noSetlistsDescription} />;
   }
-  return <CardGrid>{data.map(setlist => <SetlistListItem key={setlist.id} setlist={setlist} />)}</CardGrid>;
+  return <CardGrid isStale={isPlaceholderData}>{data.map(setlist => <SetlistListItem key={setlist.id} setlist={setlist} />)}</CardGrid>;
 }
 
 function LibraryCounts({ space }: { space: Space }) {
   const text = useText(LIBRARY_TEXT);
   const scores = useScoreList({ space, sort: 'created', order: 'desc' });
   const setlists = useSetlistList({ space, sort: 'created', order: 'desc' });
-  if (!scores.data || !setlists.data) return null;
-  return text.counts(setlists.data.length, scores.data.length);
+  // A blank line holds the subtitle's height, so the counts arriving never push the tabs and the list down.
+  if (!scores.data || !setlists.data) return ' ';
+  return <span className="animate-fade-in">{text.counts(setlists.data.length, scores.data.length)}</span>;
 }
 
 /** One page for both libraries: `/library` (personal) and `/team` (shared). */
@@ -103,7 +104,7 @@ export function LibraryPage({ space }: { space: Space }) {
         <PageGutter>
           <PageHeader
             title={text.title[space]}
-            subtitle={<LibraryCounts space={space} />}
+            subtitle={<LibraryCounts key={space} space={space} />}
             actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}
             className="mb-0 pb-0.5"
           >
@@ -126,7 +127,8 @@ export function LibraryPage({ space }: { space: Space }) {
           </PageHeader>
         </PageGutter>
       </div>
-      <ScrollContent className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
+      {/* Keyed by space: switching libraries starts the list at the top with its own data, never the other space's list dimmed as a placeholder. */}
+      <ScrollContent key={space} className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
         <ScrollEdgeFade />
         <PageGutter>
           {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}

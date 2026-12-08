@@ -13,6 +13,8 @@ export const VIEWER_TEXT = defineText({
     metronome: '节拍器',
     switchPart: '切换声部',
     twoPageView: '双页显示',
+    darkTheme: '深色模式',
+    fingerDraws: '手指笔记',
   },
   en: {
     loadFailed: 'Failed to load the score',
@@ -26,5 +28,7 @@ export const VIEWER_TEXT = defineText({
     metronome: 'Metronome',
     switchPart: 'Switch part',
     twoPageView: 'Two-page view',
+    darkTheme: 'Dark mode',
+    fingerDraws: 'Draw with finger',
   },
 });

@@ -4,6 +4,7 @@ import { UserCard } from '@/feature/auth/user-card';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Wordmark } from '@/shared/ui/logo';
+import { NavIndicator, navItemTransitionStyle } from '@/shared/ui/nav-indicator';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
@@ -38,7 +39,7 @@ function SidebarNav() {
     <Sidebar>
       <Wordmark size="md" className="px-2" />
       <nav className="mt-8 flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} to={to} label={text[key]} icon={icon} end={end} />)}
+        {NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} name={key} to={to} label={text[key]} icon={icon} end={end} />)}
         <div className="mb-2 mt-auto">
           <UserCard to={SETTING_PATH} />
         </div>
@@ -57,6 +58,7 @@ function BottomNav() {
             key={to}
             to={to}
             end={end}
+            viewTransition
             className={({ isActive }) => cn(
               'flex flex-1 flex-col items-center gap-1 pb-2 pt-2 text-micro font-medium transition-colors',
               isActive ? 'text-score' : 'text-fg-quiet',
@@ -64,8 +66,9 @@ function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-colors', isActive && 'bg-score-soft')}>
-                  <Icon className="size-5.5" strokeWidth={isActive ? 2.25 : 2} />
+                <span className="relative flex h-8 w-14 items-center justify-center">
+                  {isActive && <NavIndicator className="rounded-full bg-score-soft" />}
+                  <Icon className="relative size-5.5" strokeWidth={isActive ? 2.25 : 2} style={navItemTransitionStyle(key)} />
                 </span>
                 {text[key]}
               </>

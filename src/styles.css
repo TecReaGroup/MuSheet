@@ -291,11 +291,22 @@
   }
 }
 
-/* Theme switch cross-fade (see useApplyTheme); the default 250ms linear feels mechanical on a full-screen recolour. */
+/* Theme switch and tab navigation cross-fade; the default 250ms linear feels mechanical on a full-screen change. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 280ms;
   animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* The nav pill sliding between tabs (see NavIndicator). */
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-sheet);
+}
+
+/* The root cross-fade already eases the new page in; a page or list fade on top would dip it through blank. */
+:root:active-view-transition :is(.animate-page-in, .card-content-fade-in > * > *) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -409,6 +420,14 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+
+/*
+ * Card frames appear at once, lined up with the skeleton frames they replace, and only what is inside them fades in.
+ * Fading or lifting whole cards (rejected) made the frames blink out and back, and a staggered cascade read as jitter.
+ */
+@utility card-content-fade-in {
+  & > * > * { animation: var(--animate-fade-in); }
 }
 
 /* Viewport-fixed gradient so one sweep crosses every skeleton block in sync instead of each block shimmering on its own. */

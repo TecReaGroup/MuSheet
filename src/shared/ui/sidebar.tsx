@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { cn } from '../lib/class-name';
+import { NavIndicator, navItemTransitionStyle } from './nav-indicator';
 
 /** Fixed desktop sidebar; pair the page content with `desktop:pl-64`. */
 export function Sidebar({ children }: { children: ReactNode }) {
@@ -13,26 +14,34 @@ export function Sidebar({ children }: { children: ReactNode }) {
 }
 
 interface SidebarLinkProps {
+  /** Unique among the links on screen; names the label's view transition. */
+  name: string;
   to: string;
   label: string;
   icon: LucideIcon;
   end?: boolean;
 }
 
-export function SidebarLink({ to, label, icon: Icon, end }: SidebarLinkProps) {
+export function SidebarLink({ name, to, label, icon: Icon, end }: SidebarLinkProps) {
   return (
     <NavLink
       to={to}
       end={end}
+      viewTransition
       className={({ isActive }) => cn(
-        'flex items-center gap-3 rounded-card px-3 py-2.5 text-body font-medium transition-[background-color,color,box-shadow]',
-        isActive
-          ? 'bg-surface text-fg ring-1 ring-border [&_svg]:text-score'
-          : 'text-fg-muted hover:bg-muted hover:text-fg',
+        'relative flex items-center rounded-card px-3 py-2.5 text-body font-medium transition-colors',
+        isActive ? 'text-fg [&_svg]:text-score' : 'text-fg-muted hover:bg-muted hover:text-fg',
       )}
     >
-      <Icon className="size-5" />
-      {label}
+      {({ isActive }) => (
+        <>
+          {isActive && <NavIndicator className="rounded-card bg-surface ring-1 ring-border" />}
+          <span className="relative flex items-center gap-3" style={navItemTransitionStyle(name)}>
+            <Icon className="size-5" />
+            {label}
+          </span>
+        </>
+      )}
     </NavLink>
   );
 }

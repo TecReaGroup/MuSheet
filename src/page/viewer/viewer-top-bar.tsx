@@ -1,6 +1,7 @@
 import type { PartView, ScoreSummary } from '@contract/api';
 import { ChevronDown, Ellipsis, ListMusic } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { useAnnotationToolStore } from '@/feature/annotation/annotation-tool-store';
 import { usePreferenceStore } from '@/feature/preference/preference-store';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
@@ -23,11 +24,14 @@ interface ViewerTopBarProps {
 
 // The title trigger is ~3px taller below than the 40px icon button, so this offset lines both menus up just under the bar.
 const MORE_MENU_OFFSET = 9;
+// A stylus can't be detected before it touches the screen, so any touch screen is offered the choice.
+const IS_TOUCH_SCREEN = navigator.maxTouchPoints > 0;
 
 export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFallback, setlistName, onSwitchPart, onOpenSetlist }: ViewerTopBarProps) {
   const text = useText(VIEWER_TEXT);
   const commonText = useText(COMMON_TEXT);
-  const { twoPageView, update } = usePreferenceStore(useShallow(({ twoPageView, update }) => ({ twoPageView, update })));
+  const { theme, twoPageView, update } = usePreferenceStore(useShallow(({ theme, twoPageView, update }) => ({ theme, twoPageView, update })));
+  const { fingerDraws, update: updateTool } = useAnnotationToolStore(useShallow(({ fingerDraws, update }) => ({ fingerDraws, update })));
 
   return (
     <header
@@ -69,16 +73,16 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
 
         <div className="flex flex-1 basis-0 justify-end gap-1">
           {onOpenSetlist && <IconButton label={commonText.setlist} className="text-fg-quiet" onClick={onOpenSetlist}><ListMusic /></IconButton>}
-          {isSpreadAvailable && (
-            <Menu>
-              <MenuTrigger asChild>
-                <IconButton label={commonText.more} className="text-fg-quiet"><Ellipsis /></IconButton>
-              </MenuTrigger>
-              <MenuContent sideOffset={MORE_MENU_OFFSET}>
-                <MenuCheckItem checked={twoPageView} onCheckedChange={checked => update({ twoPageView: checked })}>{text.twoPageView}</MenuCheckItem>
-              </MenuContent>
-            </Menu>
-          )}
+          <Menu>
+            <MenuTrigger asChild>
+              <IconButton label={commonText.more} className="text-fg-quiet"><Ellipsis /></IconButton>
+            </MenuTrigger>
+            <MenuContent sideOffset={MORE_MENU_OFFSET}>
+              {isSpreadAvailable && <MenuCheckItem checked={twoPageView} onCheckedChange={checked => update({ twoPageView: checked })}>{text.twoPageView}</MenuCheckItem>}
+              <MenuCheckItem checked={theme === 'dark'} onCheckedChange={checked => update({ theme: checked ? 'dark' : 'light' })}>{text.darkTheme}</MenuCheckItem>
+              {IS_TOUCH_SCREEN && <MenuCheckItem checked={fingerDraws} onCheckedChange={checked => updateTool({ fingerDraws: checked })}>{text.fingerDraws}</MenuCheckItem>}
+            </MenuContent>
+          </Menu>
         </div>
       </div>
     </header>

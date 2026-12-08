@@ -28,7 +28,7 @@ function SettingSidebar() {
         <h1 className="px-2 text-body font-semibold text-fg-title">{text.setting}</h1>
       </div>
       <nav className="mt-6 flex flex-col gap-1">
-        {sections.map(({ key, icon }) => <SidebarLink key={key} to={`${SETTING_ROOT}/${key}`} label={text.section[key]} icon={icon} />)}
+        {sections.map(({ key, icon }) => <SidebarLink key={key} name={key} to={`${SETTING_ROOT}/${key}`} label={text.section[key]} icon={icon} />)}
       </nav>
     </Sidebar>
   );

@@ -1,5 +1,5 @@
 import type { ListQuery, ScoreImportRequest, ScoreImportResponse, ScoreSummary, ScoreUpdateRequest } from '@contract/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson, toSearchParams } from '@/shared/api/http-client';
 import { invalidateLibrary, queryClient } from '@/shared/api/query-client';
 
@@ -12,6 +12,8 @@ export const scoreKey = {
 export function useScoreList(query: ListQuery) {
   return useQuery({
     queryKey: scoreKey.list(query),
+    // A new search or sort keeps showing the last list until its own arrives, instead of dropping back to a skeleton.
+    placeholderData: keepPreviousData,
     queryFn: () => requestJson<ScoreSummary[]>('GET', `/api/score?${toSearchParams({ ...query })}`),
   });
 }

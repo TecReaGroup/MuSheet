@@ -6,9 +6,20 @@ import { SkeletonRegion, skeletonKeys } from './skeleton';
 // NOTE: grid-cols-1 (minmax(0,1fr)) is required: the implicit single column is `auto`, which grows to an unbreakable title's full width instead of truncating it.
 const GRID_STYLE = 'grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3';
 
-/** Responsive grid of `ListCard`s; rises in on mount so it eases in over its skeleton. */
-export function CardGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn(GRID_STYLE, 'animate-rise-in', className)}>{children}</div>;
+interface CardGridProps {
+  children: ReactNode;
+  /** Showing the previous list while a new query loads: dims it so the wait reads as in progress. */
+  isStale?: boolean;
+  className?: string;
+}
+
+/** Responsive grid of `ListCard`s; on mount the card contents fade in over the skeleton's frames. */
+export function CardGrid({ children, isStale = false, className }: CardGridProps) {
+  return (
+    <div aria-busy={isStale} className={cn(GRID_STYLE, 'card-content-fade-in transition-opacity duration-200', isStale && 'opacity-55', className)}>
+      {children}
+    </div>
+  );
 }
 
 export function CardGridSkeleton({ count }: { count: number }) {
