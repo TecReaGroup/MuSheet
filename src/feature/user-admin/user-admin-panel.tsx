@@ -132,7 +132,7 @@ function UserRow({ user, onResetPassword }: { user: ManagedUserView; onResetPass
   const commonText = useText(COMMON_TEXT);
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <UserAvatar account={user.account} avatar={user.avatar} className="size-9 text-sm" />
+      <UserAvatar account={user.account} avatar={user.avatar} className="size-9" />
       <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{user.account}</span>
       <Menu>
         <MenuTrigger asChild>
@@ -172,7 +172,7 @@ export function UserAdminPanel() {
             {skeletonKeys(USER_ROW_SKELETON_COUNT).map(key => <UserRowSkeleton key={key} />)}
           </SkeletonRegion>
         )}
-        {users.data?.length === 0 && <p className="px-4 py-6 text-center text-sm text-fg-quiet">{text.noUsers}</p>}
+        {users.data?.length === 0 && <p className="px-4 py-6 text-center text-subhead text-fg-quiet">{text.noUsers}</p>}
         {users.data?.map(user => <UserRow key={user.id} user={user} onResetPassword={() => setResetting(user)} />)}
       </div>
       <CreateUserDialog open={isCreating} onOpenChange={setIsCreating} />

@@ -47,8 +47,8 @@ export function MetronomePanel() {
       <div className="flex items-center justify-between">
         <IconButton label={text.slower} variant="secondary" className="size-10 touch-none" {...decrease}><Minus /></IconButton>
         <div className="text-center">
-          <div className="text-[46px] font-semibold leading-none tracking-tight tabular-nums">{bpm}</div>
-          <div className="mt-1 text-xs text-fg-subtle">BPM · {tempoMarking(bpm)}</div>
+          <div className="text-display font-semibold tracking-tight tabular-nums">{bpm}</div>
+          <div className="mt-1 text-caption text-fg-subtle">BPM · {tempoMarking(bpm)}</div>
         </div>
         <IconButton label={text.faster} variant="secondary" className="size-10 touch-none" {...increase}><Plus /></IconButton>
       </div>

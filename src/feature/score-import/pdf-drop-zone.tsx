@@ -46,8 +46,8 @@ export function PdfDropZone({ onFiles, hint, className }: PdfDropZoneProps) {
       )}
     >
       <FileUp className="size-7 text-score" />
-      <span className="text-sm font-medium text-fg">{hint}</span>
-      <span className="text-xs text-fg-subtle">{text.supportedFormats}</span>
+      <span className="text-subhead font-medium text-fg">{hint}</span>
+      <span className="text-caption text-fg-subtle">{text.supportedFormats}</span>
       <input
         ref={inputRef}
         type="file"

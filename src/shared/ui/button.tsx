@@ -16,10 +16,10 @@ export const buttonStyle = cva(
         dangerGhost: 'text-fg-quiet hover:bg-danger-soft hover:text-danger active:bg-danger-soft active:text-danger',
       },
       size: {
-        sm: 'h-8 px-3 text-sm',
+        sm: 'h-8 px-3 text-subhead',
         md: 'h-11 px-5 text-body',
-        lg: 'h-12 px-6 text-base',
-        icon: 'size-10 text-[20px]',
+        lg: 'h-12 px-6 text-body',
+        icon: 'size-10 text-[1.25rem]',
       },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },

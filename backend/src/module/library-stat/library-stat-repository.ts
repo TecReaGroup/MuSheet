@@ -32,7 +32,7 @@ export async function readLibraryStat(): Promise<LibraryStatView> {
   `);
   return {
     // Root lives in .env, not in app_user.
-    userCount: row.member_count + 1,
+    user: { root: 1, member: row.member_count },
     score: { personal: row.personal_score_count, team: row.team_score_count },
     setlist: { personal: row.personal_setlist_count, team: row.team_setlist_count },
     partCount: row.part_count,

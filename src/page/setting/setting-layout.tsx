@@ -77,7 +77,7 @@ function SettingIndex() {
 function SectionHeading({ sectionKey }: { sectionKey: SettingSectionKey }) {
   const text = useText(SETTING_TEXT);
   // Mobile names the section in the top bar instead.
-  return <h2 className="mb-4 hidden px-1 pt-10 text-xl font-semibold tracking-tight text-fg-title desktop:block">{text.section[sectionKey]}</h2>;
+  return <h2 className="mb-4 hidden px-1 pt-10 text-title font-semibold tracking-tight text-fg-title desktop:block">{text.section[sectionKey]}</h2>;
 }
 
 export function SettingLayout() {

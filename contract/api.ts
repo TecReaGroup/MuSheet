@@ -195,7 +195,7 @@ export interface ManagedUserView extends UserView {
 
 /** Whole-server totals for root; personal counts sum every member's library. */
 export interface LibraryStatView {
-  userCount: number;
+  user: { root: number; member: number };
   score: Record<Space, number>;
   setlist: Record<Space, number>;
   partCount: number;

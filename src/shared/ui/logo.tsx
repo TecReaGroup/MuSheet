@@ -4,7 +4,7 @@ import { cn } from '../lib/class-name';
 /** "MuSheet" in the brand face with the blue → teal → emerald sweep used on splash and home. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-block bg-linear-to-r from-brand-from via-brand-via to-brand-to bg-clip-text pb-0.5 font-brand text-[36px] leading-none text-transparent', className)}>
+    <span className={cn('inline-block bg-linear-to-r from-brand-from via-brand-via to-brand-to bg-clip-text pb-0.5 font-brand text-[2.25rem] leading-none text-transparent', className)}>
       MuSheet
     </span>
   );

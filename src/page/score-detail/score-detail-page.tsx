@@ -59,7 +59,7 @@ function PartRow({ score, part, dragHandle }: { score: ScoreSummary; part: PartV
         <PartThumbnail pdf={part} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-semibold text-fg">{part.name}</span>
-          <span className="mt-0.5 block text-xs text-fg-subtle tabular-nums">{commonText.pageCount(part.pageCount)}</span>
+          <span className="mt-0.5 block text-caption text-fg-subtle tabular-nums">{commonText.pageCount(part.pageCount)}</span>
         </span>
       </button>
       <IconButton label={text.deletePart(part.name)} variant="dangerGhost" onClick={() => removePartWithUndo(score, part)}><Trash2 /></IconButton>

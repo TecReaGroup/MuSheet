@@ -13,7 +13,7 @@ const RESULT_LIMIT = 30;
 const RESULT_SKELETON_COUNT = 6;
 
 function ResultCount({ count }: { count: number }) {
-  return <span className="ml-1 text-base font-normal text-fg-subtle tabular-nums">{count}</span>;
+  return <span className="ml-1 text-headline font-normal text-fg-subtle tabular-nums">{count}</span>;
 }
 
 export function SearchResult({ query }: { query: string }) {

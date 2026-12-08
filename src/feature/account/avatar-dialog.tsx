@@ -76,7 +76,7 @@ export function AvatarDialog({ session, open, onOpenChange }: AvatarDialogProps)
       ) : (
         <div className="pt-4 pb-6">
           <div className="mb-12 flex items-center justify-center">
-            <UserAvatar account={session.account} avatar={session.avatar} className="size-24 text-4xl ring-4 ring-muted" />
+            <UserAvatar account={session.account} avatar={session.avatar} className="size-24 ring-4 ring-muted" />
           </div>
           <Button variant="primary" className="w-full" onClick={() => fileInputRef.current?.click()}>
             <ImageUp />

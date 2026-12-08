@@ -221,7 +221,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
           </>
         )}
 
-      <span className="pointer-events-none absolute right-[max(1.5rem,env(safe-area-inset-right))] bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-sm leading-none font-medium text-fg-subtle tabular-nums select-none">
+      <span className="pointer-events-none absolute right-[max(1.5rem,env(safe-area-inset-right))] bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-subhead leading-none font-medium text-fg-subtle tabular-nums select-none">
         {pageLabel}
       </span>
 

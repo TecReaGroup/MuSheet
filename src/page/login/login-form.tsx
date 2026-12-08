@@ -60,7 +60,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
       </Field>
 
       {loginError !== null && (
-        <p role="alert" className="flex items-center gap-2 rounded-card bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+        <p role="alert" className="flex items-center gap-2 rounded-card bg-danger-soft px-3.5 py-2.5 text-subhead text-danger">
           <CircleAlert className="size-4 shrink-0" />
           {describeError(loginError)}
         </p>

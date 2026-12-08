@@ -57,7 +57,7 @@ export const SETTING_TEXT = defineText<SettingText>({
     themeSystem: 'Auto',
     themeLight: 'Light',
     themeDark: 'Dark',
-    interfaceLanguage: 'Interface language',
+    interfaceLanguage: 'Language',
     nightScore: 'Night reading mode',
     nightScoreDescription: 'Inverts score colors for dark stages.',
     twoPageView: 'Two-page view',

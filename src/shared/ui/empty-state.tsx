@@ -13,8 +13,8 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div className={cn('flex animate-rise-in flex-col items-center px-6 pt-20 pb-12 text-center', className)}>
       <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-muted text-fg-subtle ring-8 ring-muted/40 [&_svg]:size-7 [&_svg]:stroke-[1.75]">{icon}</div>
-      <h3 className="text-base font-semibold text-fg">{title}</h3>
-      {description && <p className="mt-2 max-w-xs text-sm text-fg-quiet">{description}</p>}
+      <h3 className="text-headline font-semibold text-fg">{title}</h3>
+      {description && <p className="mt-2 max-w-xs text-subhead text-fg-quiet">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   );

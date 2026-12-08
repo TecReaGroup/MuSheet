@@ -21,6 +21,7 @@ import { FloatingActionButton } from '@/shared/ui/floating-action-button';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ScrollContent } from '@/shared/ui/scroll-content';
+import { ScrollEdgeFade } from '@/shared/ui/scroll-edge-fade';
 import { SearchField } from '@/shared/ui/search-field';
 import { TabSwitch } from '@/shared/ui/tab-switch';
 import { useLastCollectionStore } from './last-collection-store';
@@ -104,7 +105,7 @@ export function LibraryPage({ space }: { space: Space }) {
             title={text.title[space]}
             subtitle={<LibraryCounts space={space} />}
             actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}
-            className="mb-0 pb-6"
+            className="mb-0 pb-0.5"
           >
             <div className="flex flex-col gap-3 sm:flex-row">
               <TabSwitch
@@ -118,7 +119,7 @@ export function LibraryPage({ space }: { space: Space }) {
                 ]}
               />
               <div className="flex flex-1 gap-2">
-                <SearchField className="flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
+                <SearchField className="h-10 flex-1" value={query} onChange={setQuery} placeholder={collection === 'score' ? text.searchScores : text.searchSetlists} />
                 <SortMenu state={sortState} onSelect={sort => selectSort(collection, sort)} />
               </div>
             </div>
@@ -126,6 +127,7 @@ export function LibraryPage({ space }: { space: Space }) {
         </PageGutter>
       </div>
       <ScrollContent className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
+        <ScrollEdgeFade />
         <PageGutter>
           {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
         </PageGutter>

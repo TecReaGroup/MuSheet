@@ -17,7 +17,7 @@ export function UserAvatarLink({ to, className }: { to: string; className?: stri
       aria-label={session.account}
       className={cn('shrink-0 rounded-full outline-none transition-transform active:scale-95 focus-visible:ring-3 focus-visible:ring-focus/40 motion-reduce:transform-none', className)}
     >
-      <UserAvatar account={session.account} avatar={session.avatar} className="size-9 text-sm" />
+      <UserAvatar account={session.account} avatar={session.avatar} className="size-10" />
     </NavLink>
   );
 }
@@ -37,7 +37,7 @@ export function UserCard({ to }: { to: string }) {
         isActive ? 'ring-score/40' : 'ring-border',
       )}
     >
-      <UserAvatar account={session.account} avatar={session.avatar} className="size-10 text-base" />
+      <UserAvatar account={session.account} avatar={session.avatar} className="size-10" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body font-semibold leading-tight tracking-tight text-fg-title">{session.account}</span>
         <span className="mt-1 text-caption leading-none text-fg-quiet">{session.isRoot ? roleText.root : roleText.member}</span>

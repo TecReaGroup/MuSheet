@@ -30,7 +30,7 @@ export function ListCard({ leading, title, badge, subtitle, meta, trailing, onOp
         <div className="truncate text-body font-semibold leading-5 tracking-tight text-fg">{title}</div>
         {subtitle && <div className="mt-0.5 truncate text-caption leading-4 text-fg-muted">{subtitle}</div>}
         {(badge || meta) && (
-          <div className="mt-0.5 truncate text-[11px] font-medium leading-3.5 tracking-[0.04em] text-fg-quiet tabular-nums">
+          <div className="mt-0.5 truncate text-micro font-medium tracking-[0.04em] text-fg-quiet tabular-nums">
             {badge}
             {badge && meta && ' · '}
             {meta}

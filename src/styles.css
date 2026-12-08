@@ -7,6 +7,54 @@
    Keep in step with DESKTOP_QUERY in shared/lib/use-media-query.ts. */
 @custom-variant desktop (@media (min-width: 48rem) and (pointer: fine));
 
+/*
+ * Device tiers. Each tier owns its type scale and spacing density; components only name a role
+ * (text-title, text-body, ...) and never a raw size, so the three tiers stay internally consistent.
+ *   phone   default (mobile-first)
+ *   tablet  touch, both viewport sides >= 600px (same idea as IS_TABLET in shared/lib/device-class.ts)
+ *   desktop fine pointer and >= 48rem wide (DESKTOP_QUERY)
+ * Type is in px so it is independent of density; density scales the rem unit (spacing, controls, icons).
+ */
+:root {
+  --density: 87.5%;
+  --type-display: 40px;
+  --type-large-title: 24px;
+  --type-title: 19px;
+  --type-headline: 16px;
+  --type-body: 15px;
+  --type-subhead: 13px;
+  --type-caption: 12px;
+  --type-micro: 11px;
+}
+
+@media (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
+  :root {
+    --density: 100%;
+    --type-display: 48px;
+    --type-large-title: 32px;
+    --type-title: 24px;
+    --type-headline: 18px;
+    --type-body: 16px;
+    --type-subhead: 15px;
+    --type-caption: 13px;
+    --type-micro: 12px;
+  }
+}
+
+@media (min-width: 48rem) and (pointer: fine) {
+  :root {
+    --density: 100%;
+    --type-display: 46px;
+    --type-large-title: 32px;
+    --type-title: 22px;
+    --type-headline: 17px;
+    --type-body: 15px;
+    --type-subhead: 14px;
+    --type-caption: 13px;
+    --type-micro: 11px;
+  }
+}
+
 /* Brand wordmark only; Latin glyphs, so the file stays ~40KB. */
 @font-face {
   font-family: "Righteous";
@@ -171,9 +219,26 @@
   --shadow-subtle: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.07);
   --shadow-faint: 0 1px 2px rgb(0 0 0 / 0.03), 0 2px 8px rgb(0 0 0 / 0.04);
 
-  /* Between Tailwind's sm (14px) and base (16px): body copy and secondary lines of list rows. */
-  --text-body: 15px;
-  --text-caption: 13px;
+  /* Only the semantic roles exist; Tailwind's raw scale (text-sm, text-xl, ...) is removed on purpose.
+     display: hero numbers · large-title: page title · title: detail/dialog title · headline: section
+     heading · body: primary text and controls · subhead: secondary text · caption: hints, meta · micro: badges */
+  --text-*: initial;
+  --text-display: var(--type-display);
+  --text-display--line-height: 1;
+  --text-large-title: var(--type-large-title);
+  --text-large-title--line-height: 1.2;
+  --text-title: var(--type-title);
+  --text-title--line-height: 1.3;
+  --text-headline: var(--type-headline);
+  --text-headline--line-height: 1.35;
+  --text-body: var(--type-body);
+  --text-body--line-height: 1.45;
+  --text-subhead: var(--type-subhead);
+  --text-subhead--line-height: 1.45;
+  --text-caption: var(--type-caption);
+  --text-caption--line-height: 1.4;
+  --text-micro: var(--type-micro);
+  --text-micro--line-height: 1.3;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   /* iOS sheet curve: fast start, long settle, so a bottom sheet feels dragged rather than tweened. */
@@ -261,8 +326,13 @@
     height: 100%;
   }
 
+  /* Media queries keep resolving rem against the browser default, so density never shifts breakpoints. */
+  html {
+    font-size: var(--density);
+  }
+
   body {
-    @apply bg-canvas text-fg antialiased;
+    @apply bg-canvas text-body text-fg antialiased;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;

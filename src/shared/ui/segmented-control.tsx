@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-tag px-3 py-1.5 text-sm font-medium transition-colors [&_svg]:size-4',
+              'relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-tag px-3 py-1.5 text-subhead font-medium transition-colors [&_svg]:size-4',
               selected ? 'text-fg' : 'text-fg-muted hover:text-fg',
             )}
           >

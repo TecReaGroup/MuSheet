@@ -7,6 +7,9 @@ import { IS_TABLET } from '@/shared/lib/device-class';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
+import { PageGutter } from '@/shared/ui/page-gutter';
+import { ScrollContent } from '@/shared/ui/scroll-content';
+import { ScrollEdgeFade } from '@/shared/ui/scroll-edge-fade';
 import { StatCard } from '@/shared/ui/stat-card';
 import { HomeHeader } from './home-header';
 import { HOME_TEXT } from './home-text';
@@ -48,12 +51,9 @@ function RecentContent() {
 
   if (scores.isPending || setlists.isPending) {
     return (
-      <>
-        <LibraryStats />
-        <RecentShelf title={text.recentScores} moreTo={scoreCollectionPath('personal')}>
-          <CardGridSkeleton count={recentLimit} />
-        </RecentShelf>
-      </>
+      <RecentShelf title={text.recentScores} moreTo={scoreCollectionPath('personal')}>
+        <CardGridSkeleton count={recentLimit} />
+      </RecentShelf>
     );
   }
   const scoreItems = scores.items;
@@ -61,20 +61,16 @@ function RecentContent() {
 
   if (scoreItems.length === 0) {
     return (
-      <>
-        <LibraryStats />
-        <EmptyState
-          icon={<Music />}
-          title={text.welcomeTitle}
-          description={text.welcomeDescription}
-        />
-      </>
+      <EmptyState
+        icon={<Music />}
+        title={text.welcomeTitle}
+        description={text.welcomeDescription}
+      />
     );
   }
 
   return (
     <>
-      <LibraryStats />
       {setlistItems.length > 0 && (
         <RecentShelf title={text.recentSetlists} moreTo={setlistCollectionPath('personal')}>
           <CardGrid>
@@ -95,9 +91,28 @@ export function HomePage() {
   const { query, setQuery, settledQuery } = useSearchQuery();
 
   return (
-    <>
-      <HomeHeader query={query} onQueryChange={setQuery} />
-      {settledQuery ? <SearchResult query={settledQuery} /> : <RecentContent />}
-    </>
+    // Header and library stats stay put; only the content below them scrolls.
+    <div className="flex h-full flex-col">
+      {/* Phone and tablet: brand wash behind the header, content lifted onto a sheet that overlaps it so the rounded corners show the wash. */}
+      <div className="flow-root shrink-0 bg-linear-to-br from-brand-from/20 to-brand-via/20 pb-6 desktop:bg-none desktop:pb-0">
+        <PageGutter>
+          <HomeHeader query={query} onQueryChange={setQuery} />
+        </PageGutter>
+      </div>
+      <div className="relative -mt-6 flex min-h-0 flex-1 flex-col rounded-t-sheet bg-canvas pt-5 desktop:mt-0 desktop:rounded-none desktop:pt-0">
+        {!settledQuery && (
+          <PageGutter className="shrink-0">
+            <LibraryStats />
+          </PageGutter>
+        )}
+        <ScrollContent className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
+          <ScrollEdgeFade />
+          {/* The fade already spaces the list from the stats, so the first shelf needs less lead-in than mt-8. */}
+          <PageGutter className="*:first:mt-0">
+            {settledQuery ? <SearchResult query={settledQuery} /> : <RecentContent />}
+          </PageGutter>
+        </ScrollContent>
+      </div>
+    </div>
   );
 }

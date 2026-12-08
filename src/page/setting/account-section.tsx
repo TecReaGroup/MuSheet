@@ -27,9 +27,9 @@ export function AccountLinkCard({ to }: { to: string }) {
   if (!session) return null;
   return (
     <Link to={to} className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-muted/60 active:bg-muted">
-      <UserAvatar account={session.account} avatar={session.avatar} className="size-12 shrink-0 text-lg" />
+      <UserAvatar account={session.account} avatar={session.avatar} className="size-12 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] leading-snug font-semibold text-fg-title">{session.account}</p>
+        <p className="truncate text-headline font-semibold text-fg-title">{session.account}</p>
         <p className={cn('mt-0.5 text-caption', session.isRoot ? 'text-score' : 'text-fg-quiet')}>
           {session.isRoot ? roleText.root : roleText.member}
         </p>
@@ -51,16 +51,16 @@ function ProfileCard({ session, onChangeAvatar }: { session: SessionView; onChan
         title={text.changeAvatar}
         className="group relative shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-focus/40"
       >
-        <UserAvatar account={session.account} avatar={session.avatar} className="size-16 text-2xl transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transform-none" />
+        <UserAvatar account={session.account} avatar={session.avatar} className="size-16 transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transform-none" />
         <span className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full bg-surface text-fg-muted shadow-[0_1px_3px_rgb(0_0_0/0.15)] ring-1 ring-border transition-colors group-hover:text-score">
           <Camera className="size-3.5" />
         </span>
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-lg font-semibold tracking-tight text-fg-title">{session.account}</p>
+        <p className="truncate text-headline font-semibold tracking-tight text-fg-title">{session.account}</p>
         <span
           className={cn(
-            'mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+            'mt-1 inline-flex rounded-full px-2 py-0.5 text-micro font-medium',
             session.isRoot ? 'bg-score-soft text-score' : 'bg-muted text-fg-muted',
           )}
         >

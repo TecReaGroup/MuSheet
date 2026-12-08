@@ -23,15 +23,15 @@ export function StatCard({ kind, count, detail, to }: StatCardProps) {
   const text = useText(COMMON_TEXT);
   const { icon: Icon, card, accent } = KIND_STYLE[kind];
   return (
-    <Link to={to} className={`block rounded-panel border p-3 transition-colors sm:p-4 ${card}`}>
-      <span className={`flex items-center gap-2 text-sm font-medium ${accent}`}>
+    <Link to={to} className={`block rounded-panel border p-4 transition-colors sm:p-5 ${card}`}>
+      <span className={`flex items-center gap-2 text-subhead font-medium ${accent}`}>
         <Icon className="size-4" strokeWidth={2} />
         {text[kind]}
       </span>
       {count === undefined
-        ? <Skeleton className="mt-2 h-5 w-10 bg-surface/70" />
-        : <span className="mt-2 block animate-fade-in text-xl font-semibold leading-none text-fg tabular-nums">{count}</span>}
-      {detail && <span className="mt-1 block truncate text-xs text-fg-subtle tabular-nums">{detail}</span>}
+        ? <Skeleton className="mt-4 h-5 w-10 bg-surface/70" />
+        : <span className="mt-4 block animate-fade-in text-title font-semibold leading-none text-fg tabular-nums">{count}</span>}
+      {detail && <span className="mt-1 block truncate text-caption text-fg-subtle tabular-nums">{detail}</span>}
     </Link>
   );
 }

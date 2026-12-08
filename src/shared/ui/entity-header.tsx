@@ -25,9 +25,9 @@ export function EntityHeader({ kind, title, subtitle, meta, backTo, actions }: E
       <div className="mt-4 flex items-center gap-4">
         <IconTile kind={kind} variant="solid" className="size-14 desktop:size-16" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold leading-snug tracking-tight text-fg-title desktop:text-[26px]">{title}</h1>
-          {subtitle && <p className="mt-0.5 truncate text-sm text-fg-muted">{subtitle}</p>}
-          {meta && <p className="mt-1 truncate text-xs text-fg-quiet tabular-nums">{meta}</p>}
+          <h1 className="truncate text-title font-bold tracking-tight text-fg-title">{title}</h1>
+          {subtitle && <p className="mt-0.5 truncate text-subhead text-fg-muted">{subtitle}</p>}
+          {meta && <p className="mt-1 truncate text-caption text-fg-quiet tabular-nums">{meta}</p>}
         </div>
       </div>
     </header>

@@ -43,8 +43,8 @@ export function PdfUploadField({ upload, onFiles, onReplace }: PdfUploadFieldPro
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-fg">{importSourceName(upload.source)}</p>
-        <p className="mt-0.5 text-xs text-fg-subtle tabular-nums">
+        <p className="truncate text-subhead font-medium text-fg">{importSourceName(upload.source)}</p>
+        <p className="mt-0.5 text-caption text-fg-subtle tabular-nums">
           {upload.state === 'ready' ? commonText.pageCount(upload.pdf.pageCount) : text.preparing}
         </p>
       </div>

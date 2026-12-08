@@ -36,9 +36,9 @@ export function Dialog({ open, onOpenChange, title, description, toolbar, childr
           <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border sm:hidden" />
           <div className="flex items-start gap-3 px-6 pb-2 pt-4 sm:px-8 sm:pt-7">
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="text-xl font-semibold text-fg">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="text-title font-semibold text-fg">{title}</DialogPrimitive.Title>
               {description
-                ? <DialogPrimitive.Description className="mt-1 text-sm text-fg-muted">{description}</DialogPrimitive.Description>
+                ? <DialogPrimitive.Description className="mt-1 text-subhead text-fg-muted">{description}</DialogPrimitive.Description>
                 : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close className="-mr-2 rounded-card p-2 text-fg-subtle hover:bg-muted hover:text-fg" aria-label={text.close}>

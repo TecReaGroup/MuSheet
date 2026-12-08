@@ -97,7 +97,7 @@ export function SuggestionInput({ value, onChange, suggestions, onPick, selected
             className={cn(isNewValue ? 'pr-24' : 'pr-11', className)}
           />
           {isNewValue && (
-            <span className={cn('pointer-events-none absolute inset-y-0 my-auto h-fit rounded-tag bg-notice-soft px-1.5 py-0.5 text-[11px] font-semibold text-notice', suggestions.length > 0 ? 'right-11' : 'right-3')}>
+            <span className={cn('pointer-events-none absolute inset-y-0 my-auto h-fit rounded-tag bg-notice-soft px-1.5 py-0.5 text-micro font-semibold text-notice', suggestions.length > 0 ? 'right-11' : 'right-3')}>
               {text.newValue}
             </span>
           )}
@@ -151,7 +151,7 @@ export function SuggestionInput({ value, onChange, suggestions, onPick, selected
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{option.value}</span>
-                {option.meta && <span className="block truncate text-xs text-fg-subtle">{option.meta}</span>}
+                {option.meta && <span className="block truncate text-caption text-fg-subtle">{option.meta}</span>}
               </span>
               {isSelected && <Check className="size-4 shrink-0 text-score" />}
             </div>

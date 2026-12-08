@@ -9,7 +9,7 @@ interface RecentShelfProps {
 
 export function RecentShelf({ title, moreTo, children }: RecentShelfProps) {
   return (
-    <section className="mt-8">
+    <section className="mt-6">
       <SectionHeader title={title} moreTo={moreTo} />
       {children}
     </section>

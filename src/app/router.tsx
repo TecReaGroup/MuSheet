@@ -24,11 +24,12 @@ export const router = createBrowserRouter([
               {
                 element: <ScrollPageLayout />,
                 children: [
-                  { index: true, element: <HomePage /> },
                   { path: 'score/:scoreId', element: <ScoreDetailPage /> },
                   { path: 'setlist/:setlistId', element: <SetlistDetailPage /> },
                 ],
               },
+              // Home sets its header on a full-bleed wash on touch layouts, so it lays out its own ScrollContent.
+              { index: true, element: <HomePage /> },
               // Library pins its header and scrolls only the collection, so it lays out its own ScrollContent.
               { path: 'library', element: <LibraryPage key="personal" space="personal" /> },
               { path: 'team', element: <LibraryPage key="team" space="team" /> },

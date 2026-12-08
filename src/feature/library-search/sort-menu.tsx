@@ -35,7 +35,7 @@ export function SortMenu({ state, onSelect }: SortMenuProps) {
         <Button
           variant="secondary"
           aria-label={text.sortBy(text.label[state.sort])}
-          className="group h-11 w-11 px-0 text-body font-medium text-fg-muted hover:text-fg data-[state=open]:bg-muted data-[state=open]:text-fg sm:w-36 sm:justify-start sm:px-3.5 [&_svg]:size-[18px] [&_svg]:text-fg-subtle"
+          className="group h-10 w-10 px-0 text-body font-medium text-fg-muted hover:text-fg data-[state=open]:bg-muted data-[state=open]:text-fg sm:w-36 sm:justify-start sm:px-3.5 [&_svg]:size-[1.125rem] [&_svg]:text-fg-subtle"
         >
           <DirectionIcon />
           <span className="hidden flex-1 text-center sm:inline">{text.label[state.sort]}</span>

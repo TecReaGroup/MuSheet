@@ -33,7 +33,7 @@ interface PickListProps {
 
 /** Multi-select list for picker dialogs. */
 export function PickList({ items, selectedIds, onToggle, tone, emptyMessage }: PickListProps) {
-  if (items.length === 0) return <p className="py-8 text-center text-sm text-fg-muted">{emptyMessage}</p>;
+  if (items.length === 0) return <p className="py-8 text-center text-subhead text-fg-muted">{emptyMessage}</p>;
   return (
     <ul className={cn('thin-scroll -mr-2 space-y-1 overflow-y-auto overscroll-contain', VISIBLE_ROW_LIMIT_HEIGHT)}>
       {items.map(item => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { UserAvatarLink } from '@/feature/auth/user-card';
 import { useText } from '@/shared/i18n/text';
+import { Wordmark } from '@/shared/ui/logo';
 import { PageHeader } from '@/shared/ui/page-header';
 import { SearchField } from '@/shared/ui/search-field';
 import { HOME_TEXT } from './home-text';
@@ -36,14 +37,15 @@ export function HomeHeader({ query, onQueryChange }: HomeHeaderProps) {
   const inputRef = useSearchShortcut();
 
   return (
-    <PageHeader title={text.title} actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}>
+    // The sidebar already shows the wordmark on desktop, so the header falls back to the page name there.
+    <PageHeader className="mb-4" title={<><Wordmark className="text-[2.25rem] desktop:hidden" /><span className="hidden desktop:inline">{text.title}</span></>} actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}>
       <SearchField
         ref={inputRef}
         className="h-12"
         value={query}
         onChange={onQueryChange}
         placeholder={text.searchPlaceholder}
-        hint={<kbd className="hidden h-6 min-w-6 items-center justify-center rounded-tag border border-border bg-muted px-1.5 font-sans text-xs text-fg-subtle desktop:inline-flex">{SEARCH_SHORTCUT_KEY}</kbd>}
+        hint={<kbd className="hidden h-6 min-w-6 items-center justify-center rounded-tag border border-border bg-muted px-1.5 font-sans text-caption text-fg-subtle desktop:inline-flex">{SEARCH_SHORTCUT_KEY}</kbd>}
       />
     </PageHeader>
   );

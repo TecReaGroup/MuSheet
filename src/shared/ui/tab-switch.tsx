@@ -39,7 +39,7 @@ export function TabSwitch<T extends string>({ value, options, onChange, label, c
             aria-selected={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'relative flex h-9 flex-1 items-center justify-center gap-2 rounded-tag text-body font-medium transition-colors [&_svg]:size-[18px] [&_svg]:transition-colors',
+              'relative flex h-9 flex-1 items-center justify-center gap-2 rounded-tag text-body font-medium transition-colors [&_svg]:size-[1.125rem] [&_svg]:transition-colors',
               selected ? cn('text-fg', ACTIVE_ICON_STYLE[option.tone]) : 'text-fg-muted hover:text-fg',
             )}
           >

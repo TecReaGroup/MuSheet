@@ -10,7 +10,7 @@ interface PageTurnButtonProps {
   onNext: () => void;
 }
 
-const EDGE_STYLE = 'pointer-events-auto absolute top-1/2 size-12 -translate-y-1/2 text-[28px] text-fg-subtle hover:bg-transparent hover:text-fg-muted';
+const EDGE_STYLE = 'pointer-events-auto absolute top-1/2 size-12 -translate-y-1/2 text-[1.75rem] text-fg-subtle hover:bg-transparent hover:text-fg-muted';
 
 export function PageTurnButton({ visible, onPrevious, onNext }: PageTurnButtonProps) {
   const text = useText(VIEWER_TEXT);
