@@ -11,7 +11,7 @@ interface SortableColumns {
   opened: AnyColumn;
 }
 
-/** "opened" keeps never-opened items last in both directions, then falls back to newest first. */
+/** Ties fall back to newest first. */
 export function listOrdering(columns: SortableColumns, sort: SortKey, order: SortOrder): SQL[] {
   const direction = order === 'asc' ? asc : desc;
   switch (sort) {
@@ -20,6 +20,6 @@ export function listOrdering(columns: SortableColumns, sort: SortKey, order: Sor
     case 'title':
       return [direction(sql`lower(${columns.title})`), desc(columns.created)];
     case 'opened':
-      return [sql`${columns.opened} ${sql.raw(order)} nulls last`, desc(columns.created)];
+      return [direction(columns.opened), desc(columns.created)];
   }
 }

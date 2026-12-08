@@ -1,7 +1,7 @@
 import type { ListQuery, ScoreImportRequest, ScoreImportResponse, ScoreSummary, ScoreUpdateRequest } from '@contract/api';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson, toSearchParams } from '@/shared/api/http-client';
-import { invalidateLibrary, queryClient } from '@/shared/api/query-client';
+import { invalidateLibrary, refreshOpenedOrderLists } from '@/shared/api/query-client';
 
 export const scoreKey = {
   list: (query: ListQuery) => ['score', 'list', query] as const,
@@ -43,7 +43,7 @@ export function deleteScore(scoreId: string) {
 /** Records the visit for "recently opened" ordering and refreshes the lists that sort by it. */
 export async function markScoreOpened(scoreId: string) {
   await requestJson<void>('POST', `/api/score/${scoreId}/open`);
-  await queryClient.invalidateQueries({ queryKey: scoreKey.lists });
+  await refreshOpenedOrderLists(scoreKey.lists);
 }
 
 /** Copies personal scores into the team library; a merge appends parts to an existing team score, so its detail refreshes too. */

@@ -12,18 +12,13 @@ interface MergedList<T> {
 }
 
 interface Listed {
-  lastOpenedAt: string | null;
+  lastOpenedAt: string;
   createdAt: string;
 }
 
-/** "Recently opened" across libraries: opened items newest first, never-opened ones after, newest created first. */
+/** "Recently opened" across libraries, matching the server's ordering: newest first, ties by newest created. */
 export function byRecentlyOpened(left: Listed, right: Listed) {
-  if (left.lastOpenedAt !== right.lastOpenedAt) {
-    if (!left.lastOpenedAt) return 1;
-    if (!right.lastOpenedAt) return -1;
-    return right.lastOpenedAt.localeCompare(left.lastOpenedAt);
-  }
-  return right.createdAt.localeCompare(left.createdAt);
+  return right.lastOpenedAt.localeCompare(left.lastOpenedAt) || right.createdAt.localeCompare(left.createdAt);
 }
 
 function merge<T>(personal: T[] | undefined, team: T[] | undefined, compare: (left: T, right: T) => number, limit: number | undefined): Omit<MergedList<T>, 'isPending'> {

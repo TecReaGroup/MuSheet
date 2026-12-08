@@ -1,7 +1,7 @@
 import type { ListQuery, SetlistCreateRequest, SetlistDetail, SetlistSummary, SetlistUpdateRequest } from '@contract/api';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson, toSearchParams } from '@/shared/api/http-client';
-import { invalidateLibrary, queryClient } from '@/shared/api/query-client';
+import { invalidateLibrary, queryClient, refreshOpenedOrderLists } from '@/shared/api/query-client';
 
 export const setlistKey = {
   list: (query: ListQuery) => ['setlist', 'list', query] as const,
@@ -68,7 +68,7 @@ export function deleteSetlist(setlistId: string) {
 /** Records the visit for "recently opened" ordering and refreshes the lists that sort by it. */
 export async function markSetlistOpened(setlistId: string) {
   await requestJson<void>('POST', `/api/setlist/${setlistId}/open`);
-  await queryClient.invalidateQueries({ queryKey: setlistKey.lists });
+  await refreshOpenedOrderLists(setlistKey.lists);
 }
 
 /** Copies personal setlists (and their scores) into the team library, then refreshes every list that could show them. */

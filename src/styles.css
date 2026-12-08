@@ -291,11 +291,24 @@
   }
 }
 
-/* Theme switch and tab navigation cross-fade; the default 250ms linear feels mechanical on a full-screen change. */
+/*
+ * Tab navigation swaps the page at once: cached pages cross-fading read as a reload. Only the nav pill moves.
+ * plus-lighter (the UA default for the image pair) would brighten two fully opaque snapshots, hence normal.
+ */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* A theme switch still cross-fades; the default 250ms linear feels mechanical on a full-screen change. */
+:root.theme-fade::view-transition-old(root),
+:root.theme-fade::view-transition-new(root) {
+  animation: fade-in 280ms cubic-bezier(0.25, 1, 0.5, 1) both;
+  mix-blend-mode: plus-lighter;
+}
+:root.theme-fade::view-transition-old(root) {
+  animation-name: fade-out;
 }
 
 /* The nav pill sliding between tabs (see NavIndicator). */
@@ -304,9 +317,22 @@
   animation-timing-function: var(--ease-sheet);
 }
 
-/* The root cross-fade already eases the new page in; a page or list fade on top would dip it through blank. */
-:root:active-view-transition :is(.animate-page-in, .card-content-fade-in > * > *) {
-  animation: none;
+/*
+ * Groups stack in the old page's paint order, so sliding up from a lower tab would draw the pill over the labels above it.
+ * Lifting every label keeps the pill beneath them whichever way it moves.
+ */
+::view-transition-group(*.nav-item) {
+  z-index: 1;
+}
+
+/*
+ * A tab switch shows the cached page as it is; fading the page, list or counts in would read as a reload.
+ * NOTE: zero duration, not `animation: none`. Once the transition ends this rule stops matching, and going from none
+ * back to the fade starts it afresh (the page blinks out after it was already shown). A duration change keeps the
+ * running animation, which by then (transition 320ms > fades ≤ 220ms) is already past its end.
+ */
+:root:active-view-transition :is(.animate-page-in, .animate-fade-in, .card-content-fade-in > * > *) {
+  animation-duration: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {

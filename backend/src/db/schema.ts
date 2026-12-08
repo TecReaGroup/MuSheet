@@ -21,7 +21,7 @@ export const score = pgTable('score', {
   bpm: integer('bpm').notNull().default(120),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  lastOpenedAt: timestamptz('last_opened_at'),
+  lastOpenedAt: timestamptz('last_opened_at').notNull().defaultNow(),
 });
 
 export const part = pgTable('part', {
@@ -52,7 +52,7 @@ export const setlist = pgTable('setlist', {
   description: text('description').notNull().default(''),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-  lastOpenedAt: timestamptz('last_opened_at'),
+  lastOpenedAt: timestamptz('last_opened_at').notNull().defaultNow(),
 });
 
 export const appUser = pgTable('app_user', {

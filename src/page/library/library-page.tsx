@@ -20,8 +20,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { FloatingActionButton } from '@/shared/ui/floating-action-button';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageHeader } from '@/shared/ui/page-header';
-import { ScrollContent } from '@/shared/ui/scroll-content';
-import { ScrollEdgeFade } from '@/shared/ui/scroll-edge-fade';
+import { EdgeFadeScrollContent } from '@/shared/ui/scroll-edge-fade';
 import { SearchField } from '@/shared/ui/search-field';
 import { TabSwitch } from '@/shared/ui/tab-switch';
 import { useLastCollectionStore } from './last-collection-store';
@@ -76,6 +75,13 @@ function SetlistCollection({ space, query }: CollectionProps) {
   return <CardGrid isStale={isPlaceholderData}>{data.map(setlist => <SetlistListItem key={setlist.id} setlist={setlist} />)}</CardGrid>;
 }
 
+/** The unfiltered lists a library tab opens on, in the sort its collections show. */
+export function useLibraryOpeningLists(space: Space) {
+  const sortState = useLibrarySortStore(state => state);
+  useScoreList({ space, ...sortState.score });
+  useSetlistList({ space, ...sortState.setlist });
+}
+
 function LibraryCounts({ space }: { space: Space }) {
   const text = useText(LIBRARY_TEXT);
   const scores = useScoreList({ space, sort: 'created', order: 'desc' });
@@ -128,12 +134,11 @@ export function LibraryPage({ space }: { space: Space }) {
         </PageGutter>
       </div>
       {/* Keyed by space: switching libraries starts the list at the top with its own data, never the other space's list dimmed as a placeholder. */}
-      <ScrollContent key={space} className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
-        <ScrollEdgeFade />
+      <EdgeFadeScrollContent key={space} className="pb-(--shell-bottom-inset)">
         <PageGutter>
           {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
         </PageGutter>
-      </ScrollContent>
+      </EdgeFadeScrollContent>
       {space === 'team'
         ? <TeamAddButton collection={collection} />
         : collection === 'score'

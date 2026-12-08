@@ -1,3 +1,4 @@
+import type { ListQuery } from '@contract/api';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { log, serializeError } from '../lib/logger';
@@ -50,6 +51,19 @@ export const queryClient: QueryClient = new QueryClient({
     onSettled: () => invalidateLibrary(),
   }),
 });
+
+/**
+ * After a visit, refetches the lists ranked by last opened, including ones not on screen (the visit happens in the viewer,
+ * outside every list), so going back shows the new order at once instead of the old one reshuffling.
+ * Other orderings are untouched: a visit cannot change them.
+ */
+export function refreshOpenedOrderLists(listKey: readonly unknown[]) {
+  return queryClient.invalidateQueries({
+    queryKey: listKey,
+    predicate: query => (query.queryKey[2] as ListQuery).sort === 'opened',
+    refetchType: 'all',
+  });
+}
 
 export function invalidateLibrary() {
   return Promise.all(LIBRARY_QUERY_ROOTS.map(root => queryClient.invalidateQueries({ queryKey: [root] })));

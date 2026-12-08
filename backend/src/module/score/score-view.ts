@@ -37,7 +37,7 @@ export async function toScoreSummaries(executor: DbExecutor, rows: ScoreRow[]): 
     composer: row.composer,
     bpm: row.bpm,
     createdAt: row.createdAt.toISOString(),
-    lastOpenedAt: row.lastOpenedAt?.toISOString() ?? null,
+    lastOpenedAt: row.lastOpenedAt.toISOString(),
     parts: partsByScore.get(row.id) ?? [],
   }));
 }

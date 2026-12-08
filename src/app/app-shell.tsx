@@ -1,6 +1,8 @@
 import { House, Library, UsersRound, type LucideIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { UserCard } from '@/feature/auth/user-card';
+import { useLibraryTotals, useRecentLists } from '@/page/home/home-page';
+import { useLibraryOpeningLists } from '@/page/library/library-page';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Wordmark } from '@/shared/ui/logo';
@@ -80,6 +82,19 @@ function BottomNav() {
   );
 }
 
+/**
+ * Keeps the lists every nav tab opens on observed while the shell is up: a tab switch renders straight from cache
+ * instead of a skeleton, and library edits refresh them in the background rather than after the switch.
+ * Its own null component, so those fetches never re-render the shell.
+ */
+function NavTabListWarmer() {
+  useLibraryTotals();
+  useRecentLists();
+  useLibraryOpeningLists('personal');
+  useLibraryOpeningLists('team');
+  return null;
+}
+
 /** Layout for pages whose whole content scrolls, title included. */
 export function ScrollPageLayout() {
   return (
@@ -95,6 +110,7 @@ export function AppShell() {
   return (
     // The frame never scrolls; each page places its own ScrollContent and pads its end by `--shell-bottom-inset` to clear the bottom nav.
     <div className="h-app overflow-hidden">
+      <NavTabListWarmer />
       <SidebarNav />
       <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] desktop:ml-64 desktop:[--shell-bottom-inset:3rem]">
         <PageOutlet className="h-full" />

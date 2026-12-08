@@ -15,5 +15,5 @@ export function NavIndicator({ className }: { className?: string }) {
 }
 
 export function navItemTransitionStyle(name: string): CSSProperties {
-  return { viewTransitionName: `nav-item-${name}` };
+  return { viewTransitionName: `nav-item-${name}`, viewTransitionClass: 'nav-item' };
 }

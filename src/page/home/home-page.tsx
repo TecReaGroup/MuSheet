@@ -8,8 +8,7 @@ import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
 import { PageGutter } from '@/shared/ui/page-gutter';
-import { ScrollContent } from '@/shared/ui/scroll-content';
-import { ScrollEdgeFade } from '@/shared/ui/scroll-edge-fade';
+import { EdgeFadeScrollContent } from '@/shared/ui/scroll-edge-fade';
 import { StatCard } from '@/shared/ui/stat-card';
 import { HomeHeader } from './home-header';
 import { HOME_TEXT } from './home-text';
@@ -21,10 +20,25 @@ const RECENT_LIMIT_BY_TIER: Record<DeviceTier, number> = { phone: 3, tablet: 6, 
 
 const byNewest = (left: { createdAt: string }, right: { createdAt: string }) => right.createdAt.localeCompare(left.createdAt);
 
+/** Everything in both libraries; the same queries as the library headers, so the counts are shared from cache. */
+export function useLibraryTotals() {
+  return {
+    scores: useScoresFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest),
+    setlists: useSetlistsFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest),
+  };
+}
+
+export function useRecentLists() {
+  const recentLimit = RECENT_LIMIT_BY_TIER[useDeviceTier()];
+  return {
+    recentLimit,
+    scores: useScoresFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened),
+    setlists: useSetlistsFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened),
+  };
+}
+
 function LibraryStats() {
-  // Same queries as the library headers, so the counts are shared from cache.
-  const scores = useScoresFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest);
-  const setlists = useSetlistsFromBothSpaces({ sort: 'created', order: 'desc' }, byNewest);
+  const { scores, setlists } = useLibraryTotals();
   return (
     <div className="grid grid-cols-2 gap-3 @xl:gap-4">
       <StatCard
@@ -43,9 +57,7 @@ function LibraryStats() {
 
 function RecentContent() {
   const text = useText(HOME_TEXT);
-  const recentLimit = RECENT_LIMIT_BY_TIER[useDeviceTier()];
-  const scores = useScoresFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
-  const setlists = useSetlistsFromBothSpaces({ sort: 'opened', order: 'desc', limit: recentLimit }, byRecentlyOpened);
+  const { recentLimit, scores, setlists } = useRecentLists();
 
   if (scores.isPending || setlists.isPending) {
     return (
@@ -103,13 +115,12 @@ export function HomePage() {
             <LibraryStats />
           </PageGutter>
         )}
-        <ScrollContent className="min-h-0 flex-1 pb-(--shell-bottom-inset)">
-          <ScrollEdgeFade />
+        <EdgeFadeScrollContent className="pb-(--shell-bottom-inset)">
           {/* The fade already spaces the list from the stats, so the first shelf needs less lead-in than mt-8. */}
           <PageGutter className="*:first:mt-0">
             {settledQuery ? <SearchResult query={settledQuery} /> : <RecentContent />}
           </PageGutter>
-        </ScrollContent>
+        </EdgeFadeScrollContent>
       </div>
     </div>
   );

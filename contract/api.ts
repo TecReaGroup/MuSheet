@@ -222,7 +222,8 @@ export interface ScoreSummary {
   composer: string;
   bpm: number;
   createdAt: string;
-  lastOpenedAt: string | null;
+  /** Equals `createdAt` until first opened, so a new item ranks as just opened. */
+  lastOpenedAt: string;
   parts: PartView[];
 }
 
@@ -238,7 +239,8 @@ export interface SetlistSummary {
   space: Space;
   description: string;
   createdAt: string;
-  lastOpenedAt: string | null;
+  /** Equals `createdAt` until first opened, so a new item ranks as just opened. */
+  lastOpenedAt: string;
   scoreCount: number;
 }
 

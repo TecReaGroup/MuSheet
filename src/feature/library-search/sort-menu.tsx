@@ -1,5 +1,5 @@
 import type { SortKey } from '@contract/api';
-import { ChevronDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Button } from '@/shared/ui/button';
@@ -7,7 +7,7 @@ import { ListSortAscendingIcon, ListSortDescendingIcon } from '@/shared/ui/list-
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/shared/ui/menu';
 import type { SortState } from './sort-store';
 
-const SORT_KEYS: SortKey[] = ['created', 'opened', 'title'];
+const SORT_KEYS: SortKey[] = ['opened', 'created', 'title'];
 
 const SORT_TEXT = defineText<{ label: Record<SortKey, string>; sortBy: (label: string) => string }>({
   'zh-CN': {
@@ -28,6 +28,7 @@ interface SortMenuProps {
 /** Fixed-width so the toolbar doesn't jump when the label changes; re-picking the active key flips direction. */
 export function SortMenu({ state, onSelect }: SortMenuProps) {
   const DirectionIcon = state.order === 'asc' ? ListSortAscendingIcon : ListSortDescendingIcon;
+  const DirectionArrow = state.order === 'asc' ? ArrowUp : ArrowDown;
   const text = useText(SORT_TEXT);
   return (
     <Menu>
@@ -49,9 +50,10 @@ export function SortMenu({ state, onSelect }: SortMenuProps) {
             <MenuItem
               key={key}
               onSelect={() => onSelect(key)}
-              className={cn('justify-center px-3 py-2 text-body', isActive ? 'font-medium text-score' : 'text-fg-muted data-[highlighted]:text-fg')}
+              className={cn('px-3 py-2 text-body', isActive ? 'font-medium text-score' : 'text-fg-muted data-[highlighted]:text-fg')}
             >
-              {text.label[key]}
+              <span className="flex-1">{text.label[key]}</span>
+              {isActive && <DirectionArrow className="text-score!" />}
             </MenuItem>
           );
         })}
