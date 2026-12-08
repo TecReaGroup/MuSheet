@@ -2,7 +2,10 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { cn } from '../lib/class-name';
-import { NavIndicator, navItemTransitionStyle } from './nav-indicator';
+import { NavColumnIndicator, useActiveNavIndex, type NavTarget } from './nav-indicator';
+
+// Matches the list's `gap-1`, so the highlight lands on each link.
+const LINK_GAP = '0.25rem';
 
 /** Fixed desktop sidebar; pair the page content with `desktop:pl-64`. */
 export function Sidebar({ children }: { children: ReactNode }) {
@@ -13,35 +16,32 @@ export function Sidebar({ children }: { children: ReactNode }) {
   );
 }
 
-interface SidebarLinkProps {
-  /** Unique among the links on screen; names the label's view transition. */
-  name: string;
-  to: string;
+export interface SidebarItem extends NavTarget {
   label: string;
   icon: LucideIcon;
-  end?: boolean;
 }
 
-export function SidebarLink({ name, to, label, icon: Icon, end }: SidebarLinkProps) {
+/** Sidebar links with one highlight that slides to the active link. */
+export function SidebarLinkList({ items, className }: { items: SidebarItem[]; className?: string }) {
+  const [activeIndex, selectIndex] = useActiveNavIndex(items);
   return (
-    <NavLink
-      to={to}
-      end={end}
-      viewTransition
-      className={({ isActive }) => cn(
-        'relative flex items-center rounded-card px-3 py-2.5 text-body font-medium transition-colors',
-        isActive ? 'text-fg [&_svg]:text-score' : 'text-fg-muted hover:bg-muted hover:text-fg',
-      )}
-    >
-      {({ isActive }) => (
-        <>
-          {isActive && <NavIndicator className="rounded-card bg-surface ring-1 ring-border" />}
-          <span className="relative flex items-center gap-3" style={navItemTransitionStyle(name)}>
-            <Icon className="size-5" />
-            {label}
-          </span>
-        </>
-      )}
-    </NavLink>
+    <div className={cn('relative flex flex-col gap-1', className)}>
+      <NavColumnIndicator index={activeIndex} count={items.length} gap={LINK_GAP} className="rounded-card bg-surface ring-1 ring-border" />
+      {items.map(({ to, end, label, icon: Icon }, index) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={() => selectIndex(index)}
+          className={cn(
+            'relative flex items-center gap-3 rounded-card px-3 py-2.5 text-body font-medium transition-colors',
+            index === activeIndex ? 'text-fg [&_svg]:text-score' : 'text-fg-muted hover:bg-muted hover:text-fg',
+          )}
+        >
+          <Icon className="size-5" />
+          {label}
+        </NavLink>
+      ))}
+    </div>
   );
 }

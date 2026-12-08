@@ -9,6 +9,8 @@ interface MergedList<T> {
   personalCount: number;
   teamCount: number;
   isPending: boolean;
+  /** Either library still shows a previous request's result while this one loads. */
+  isPlaceholderData: boolean;
 }
 
 interface Listed {
@@ -21,9 +23,18 @@ export function byRecentlyOpened(left: Listed, right: Listed) {
   return right.lastOpenedAt.localeCompare(left.lastOpenedAt) || right.createdAt.localeCompare(left.createdAt);
 }
 
-function merge<T>(personal: T[] | undefined, team: T[] | undefined, compare: (left: T, right: T) => number, limit: number | undefined): Omit<MergedList<T>, 'isPending'> {
+function merge<T>(personal: T[] | undefined, team: T[] | undefined, compare: (left: T, right: T) => number, limit: number | undefined): Omit<MergedList<T>, 'isPending' | 'isPlaceholderData'> {
   const merged = [...(personal ?? []), ...(team ?? [])].sort(compare);
   return { items: limit ? merged.slice(0, limit) : merged, personalCount: personal?.length ?? 0, teamCount: team?.length ?? 0 };
+}
+
+interface LoadState {
+  isPending: boolean;
+  isPlaceholderData: boolean;
+}
+
+function loadState(personal: LoadState, team: LoadState): LoadState {
+  return { isPending: personal.isPending || team.isPending, isPlaceholderData: personal.isPlaceholderData || team.isPlaceholderData };
 }
 
 /**
@@ -33,11 +44,11 @@ function merge<T>(personal: T[] | undefined, team: T[] | undefined, compare: (le
 export function useScoresFromBothSpaces(query: SpaceQuery, compare: (left: ScoreSummary, right: ScoreSummary) => number): MergedList<ScoreSummary> {
   const personal = useScoreList({ ...query, space: 'personal' });
   const team = useScoreList({ ...query, space: 'team' });
-  return { ...merge(personal.data, team.data, compare, query.limit), isPending: personal.isPending || team.isPending };
+  return { ...merge(personal.data, team.data, compare, query.limit), ...loadState(personal, team) };
 }
 
 export function useSetlistsFromBothSpaces(query: SpaceQuery, compare: (left: SetlistSummary, right: SetlistSummary) => number): MergedList<SetlistSummary> {
   const personal = useSetlistList({ ...query, space: 'personal' });
   const team = useSetlistList({ ...query, space: 'team' });
-  return { ...merge(personal.data, team.data, compare, query.limit), isPending: personal.isPending || team.isPending };
+  return { ...merge(personal.data, team.data, compare, query.limit), ...loadState(personal, team) };
 }

@@ -1,3 +1,4 @@
+import type { ScoreSummary, SetlistSummary } from '@contract/api';
 import { ListMusic, Music, SearchX } from 'lucide-react';
 import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
@@ -5,6 +6,7 @@ import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { ResultSwap } from '@/shared/ui/page-arrival';
 import { SectionHeader } from '@/shared/ui/section-header';
 import { HOME_TEXT } from './home-text';
 import { useScoresFromBothSpaces, useSetlistsFromBothSpaces } from './use-both-spaces';
@@ -17,14 +19,19 @@ function ResultCount({ count }: { count: number }) {
 }
 
 export function SearchResult({ query }: { query: string }) {
-  const text = useText(HOME_TEXT);
-  const commonText = useText(COMMON_TEXT);
   const scores = useScoresFromBothSpaces({ query, sort: 'title', order: 'asc', limit: RESULT_LIMIT }, (left, right) => left.title.localeCompare(right.title));
   const setlists = useSetlistsFromBothSpaces({ query, sort: 'title', order: 'asc', limit: RESULT_LIMIT }, (left, right) => left.name.localeCompare(right.name));
 
-  if (scores.isPending || setlists.isPending) return <CardGridSkeleton count={RESULT_SKELETON_COUNT} />;
-  const scoreItems = scores.items;
-  const setlistItems = setlists.items;
+  return (
+    <ResultSwap requestKey={query} isPlaceholderData={scores.isPlaceholderData || setlists.isPlaceholderData}>
+      {scores.isPending || setlists.isPending ? <CardGridSkeleton count={RESULT_SKELETON_COUNT} /> : <SearchResultList scores={scores.items} setlists={setlists.items} />}
+    </ResultSwap>
+  );
+}
+
+function SearchResultList({ scores: scoreItems, setlists: setlistItems }: { scores: ScoreSummary[]; setlists: SetlistSummary[] }) {
+  const text = useText(HOME_TEXT);
+  const commonText = useText(COMMON_TEXT);
   if (scoreItems.length === 0 && setlistItems.length === 0) {
     return <EmptyState icon={<SearchX />} title={text.noMatchTitle} description={text.noMatchDescription} />;
   }

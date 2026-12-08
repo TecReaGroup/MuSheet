@@ -35,7 +35,7 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
     <header
       onPointerDown={event => event.stopPropagation()}
       className={cn(
-        'pt-safe absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/80 shadow-faint backdrop-blur-xl backdrop-saturate-150 transition-all duration-200',
+        'pt-safe absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/80 shadow-faint backdrop-blur-xl backdrop-saturate-150 transition-[translate,opacity] duration-200 ease-out-quart',
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0',
       )}
     >

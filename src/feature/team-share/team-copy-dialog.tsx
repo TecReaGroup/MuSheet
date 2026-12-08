@@ -10,6 +10,7 @@ import { log, serializeError } from '@/shared/lib/logger';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { ResultSwap } from '@/shared/ui/page-arrival';
 import { PickList, PickListSkeleton, toggleSelection, type PickItem } from '@/shared/ui/pick-list';
 import { SearchField } from '@/shared/ui/search-field';
 
@@ -56,7 +57,7 @@ interface CopyDialogFrameProps extends CopyDialogProps {
   emptyMessage: string;
   tone: 'score' | 'setlist';
   /** Called with the debounced search text; returns the candidates to pick from. */
-  useCandidates: (query: string | undefined) => { items: PickItem[]; isPending: boolean };
+  useCandidates: (query: string | undefined) => { items: PickItem[]; isPending: boolean; isPlaceholderData: boolean };
   copy: (ids: string[]) => Promise<unknown>;
   /** Warns about what the copy will do beyond a plain copy, given the current selection. */
   describeSelection?: (ids: string[]) => string | undefined;
@@ -68,7 +69,7 @@ function CopyDialogFrame({ open, onOpenChange, title, description, searchPlaceho
   const { query, setQuery, settledQuery } = useSearchQuery();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isCopying, setIsCopying] = useState(false);
-  const { items, isPending } = useCandidates(settledQuery || undefined);
+  const { items, isPending, isPlaceholderData } = useCandidates(settledQuery || undefined);
   const selectionNotice = describeSelection?.(selectedIds);
 
   const close = () => {
@@ -107,25 +108,27 @@ function CopyDialogFrame({ open, onOpenChange, title, description, searchPlaceho
         </>
       )}
     >
-      {isPending
-        ? <PickListSkeleton />
-        : <PickList items={items} selectedIds={selectedIds} onToggle={id => setSelectedIds(current => toggleSelection(current, id))} tone={tone} emptyMessage={emptyMessage} />}
+      <ResultSwap requestKey={settledQuery} isPlaceholderData={isPlaceholderData}>
+        {isPending
+          ? <PickListSkeleton />
+          : <PickList items={items} selectedIds={selectedIds} onToggle={id => setSelectedIds(current => toggleSelection(current, id))} tone={tone} emptyMessage={emptyMessage} />}
+      </ResultSwap>
     </Dialog>
   );
 }
 
 function usePersonalScoreItems(query: string | undefined) {
   const commonText = useText(COMMON_TEXT);
-  const { data = [], isPending } = useScoreList({ space: 'personal', query, sort: 'title', order: 'asc' });
+  const { data = [], isPending, isPlaceholderData } = useScoreList({ space: 'personal', query, sort: 'title', order: 'asc' });
   const items = data.map((score): PickItem => ({ id: score.id, kind: 'score', title: score.title, subtitle: score.composer || commonText.noComposer }));
-  return { items, isPending };
+  return { items, isPending, isPlaceholderData };
 }
 
 function usePersonalSetlistItems(query: string | undefined) {
   const commonText = useText(COMMON_TEXT);
-  const { data = [], isPending } = useSetlistList({ space: 'personal', query, sort: 'title', order: 'asc' });
+  const { data = [], isPending, isPlaceholderData } = useSetlistList({ space: 'personal', query, sort: 'title', order: 'asc' });
   const items = data.map((setlist): PickItem => ({ id: setlist.id, kind: 'setlist', title: setlist.name, subtitle: commonText.scoreCount(setlist.scoreCount) }));
-  return { items, isPending };
+  return { items, isPending, isPlaceholderData };
 }
 
 function identityKey(score: ScoreSummary) {

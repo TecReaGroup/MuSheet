@@ -11,7 +11,7 @@ import type { PageHandle } from '@/shared/ui/page-outlet';
 import { AppShell, ScrollPageLayout } from './app-shell';
 import { RootLayout } from './root-layout';
 
-// Personal and team libraries are one page; sharing a page key keeps its header mounted across the switch.
+// Personal and team libraries are one page: tabs, search and sort stay put, only what differs fades (see LibraryPage).
 const LIBRARY_HANDLE: PageHandle = { pageKey: 'library' };
 
 export const router = createBrowserRouter([

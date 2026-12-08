@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../lib/class-name';
 import { ListCardSkeleton } from './list-card';
+import { useArrivesAfterPageOpen } from './page-arrival';
 import { SkeletonRegion, skeletonKeys } from './skeleton';
 
 // NOTE: grid-cols-1 (minmax(0,1fr)) is required: the implicit single column is `auto`, which grows to an unbreakable title's full width instead of truncating it.
@@ -13,10 +14,11 @@ interface CardGridProps {
   className?: string;
 }
 
-/** Responsive grid of `ListCard`s; on mount the card contents fade in over the skeleton's frames. */
+/** Responsive grid of `ListCard`s; arriving after its page opened, the card contents fade in over the skeleton's frames. */
 export function CardGrid({ children, isStale = false, className }: CardGridProps) {
+  const arrivesLate = useArrivesAfterPageOpen();
   return (
-    <div aria-busy={isStale} className={cn(GRID_STYLE, 'card-content-fade-in transition-opacity duration-200', isStale && 'opacity-55', className)}>
+    <div aria-busy={isStale} className={cn(GRID_STYLE, 'transition-opacity duration-200', arrivesLate && 'card-content-fade-in', isStale && 'opacity-55', className)}>
       {children}
     </div>
   );

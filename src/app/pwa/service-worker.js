@@ -10,12 +10,17 @@ const CACHE_NAME = self.__CACHE_NAME__;
 const SHELL_CACHE = `${CACHE_NAME.shellPrefix}${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_NAME.staticPrefix}${CACHE_VERSION}`;
 const IMMUTABLE_CACHE = CACHE_NAME.immutable;
+const SHARED_FILE_CACHE = CACHE_NAME.sharedFile;
 const VERSIONED_CACHE_PREFIXES = [CACHE_NAME.shellPrefix, CACHE_NAME.staticPrefix];
 
 const APP_SHELL_URL = '/index.html';
 // Past this, a slow or half-reachable server loses to the cached shell; the app then reads cached data.
 const NAVIGATION_TIMEOUT_MS = 3000;
 const SKIP_WAITING_MESSAGE = 'skip-waiting';
+// Must match share_target in public/manifest.webmanifest.
+const SHARE_TARGET_PATH = '/share-target';
+const SHARE_TARGET_FILE_FIELD = 'file';
+const SHARE_LANDING_URL = '/';
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(PRECACHE_URLS)));
@@ -77,11 +82,30 @@ function cacheNameFor(pathname) {
   return undefined;
 }
 
+// The page cannot read a POST body it was navigated with, so the worker parks the files in a cache
+// and redirects; the app picks them up from there on its next mount.
+async function receiveSharedFiles(request) {
+  const formData = await request.formData();
+  const files = formData.getAll(SHARE_TARGET_FILE_FIELD).filter(entry => entry instanceof File);
+  await caches.delete(SHARED_FILE_CACHE);
+  const cache = await caches.open(SHARED_FILE_CACHE);
+  // The key carries the file name; the index keeps two files with the same name apart.
+  await Promise.all(files.map((file, index) => cache.put(
+    `/shared-file/${index}/${encodeURIComponent(file.name)}`,
+    new Response(file, { headers: { 'Content-Type': file.type } }),
+  )));
+  return Response.redirect(SHARE_LANDING_URL, 303);
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (request.method === 'POST' && url.pathname === SHARE_TARGET_PATH) {
+    event.respondWith(receiveSharedFiles(request));
+    return;
+  }
+  if (request.method !== 'GET') return;
 
   if (request.mode === 'navigate') {
     event.respondWith(respondToNavigation(request));

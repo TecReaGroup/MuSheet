@@ -14,7 +14,7 @@ export function LocaleMenu() {
 
   return (
     <Menu modal={false}>
-      <MenuTrigger className="group grid h-9 w-33 grid-cols-[16px_1fr_16px] items-center gap-1 rounded-card bg-surface px-3 text-caption font-medium text-fg-title ring-1 ring-border transition-all duration-300 outline-none hover:text-fg hover:ring-fg-faint data-[state=open]:ring-fg-subtle data-[state=open]:shadow-subtle">
+      <MenuTrigger className="group grid h-9 w-33 grid-cols-[16px_1fr_16px] items-center gap-1 rounded-card bg-surface px-3 text-caption font-medium text-fg-title ring-1 ring-border transition-[color,box-shadow] duration-200 outline-none hover:text-fg hover:ring-fg-faint data-[state=open]:ring-fg-subtle data-[state=open]:shadow-subtle">
         <Globe className="size-4 text-fg-quiet" />
         <span className="text-center">{LOCALE_LABEL[locale]}</span>
         <ChevronDown className="mx-auto size-3.5 text-fg-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />

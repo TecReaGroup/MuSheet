@@ -9,7 +9,7 @@ import { UserAvatarLink } from '@/feature/auth/user-card';
 import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
 import { SortMenu } from '@/feature/library-search/sort-menu';
-import { useLibrarySortStore, type LibraryCollection } from '@/feature/library-search/sort-store';
+import { useLibrarySortStore, type LibraryCollection, type SortState } from '@/feature/library-search/sort-store';
 import { useImportDialogStore } from '@/feature/score-import/import-dialog-store';
 import { useCreateSetlistDialogStore } from '@/feature/setlist-edit/create-setlist-dialog';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
@@ -19,6 +19,7 @@ import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { FloatingActionButton } from '@/shared/ui/floating-action-button';
 import { PageGutter } from '@/shared/ui/page-gutter';
+import { ArrivalFadeIn, FadeSwap, ResultSwap, TextFadeSwap } from '@/shared/ui/page-arrival';
 import { PageHeader } from '@/shared/ui/page-header';
 import { EdgeFadeScrollContent } from '@/shared/ui/scroll-edge-fade';
 import { SearchField } from '@/shared/ui/search-field';
@@ -44,6 +45,10 @@ function useLibraryCollection(space: Space) {
   return { collection, selectCollection };
 }
 
+function listRequestKey(query: string, { sort, order }: SortState) {
+  return `${sort}:${order}:${query}`;
+}
+
 interface CollectionProps {
   space: Space;
   query: string;
@@ -53,26 +58,36 @@ function ScoreCollection({ space, query }: CollectionProps) {
   const text = useText(LIBRARY_TEXT);
   const sortState = useLibrarySortStore(state => state.score);
   const { data, isPending, isPlaceholderData } = useScoreList({ space, query: query || undefined, ...sortState });
-  if (isPending) return <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />;
-  if (!data || data.length === 0) {
-    return query
-      ? <EmptyState icon={<SearchX />} title={text.noMatchingScores} />
-      : <EmptyState icon={<Music />} title={text.noScoresTitle} description={text.noScoresDescription[space]} />;
-  }
-  return <CardGrid isStale={isPlaceholderData}>{data.map(score => <ScoreListItem key={score.id} score={score} />)}</CardGrid>;
+  const emptyState = query
+    ? <EmptyState icon={<SearchX />} title={text.noMatchingScores} />
+    : <EmptyState icon={<Music />} title={text.noScoresTitle} description={text.noScoresDescription[space]} />;
+  return (
+    <ResultSwap requestKey={listRequestKey(query, sortState)} isPlaceholderData={isPlaceholderData}>
+      {isPending
+        ? <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />
+        : data?.length
+          ? <CardGrid isStale={isPlaceholderData}>{data.map(score => <ScoreListItem key={score.id} score={score} />)}</CardGrid>
+          : emptyState}
+    </ResultSwap>
+  );
 }
 
 function SetlistCollection({ space, query }: CollectionProps) {
   const text = useText(LIBRARY_TEXT);
   const sortState = useLibrarySortStore(state => state.setlist);
   const { data, isPending, isPlaceholderData } = useSetlistList({ space, query: query || undefined, ...sortState });
-  if (isPending) return <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />;
-  if (!data || data.length === 0) {
-    return query
-      ? <EmptyState icon={<SearchX />} title={text.noMatchingSetlists} />
-      : <EmptyState icon={<ListMusic />} title={text.noSetlistsTitle} description={text.noSetlistsDescription} />;
-  }
-  return <CardGrid isStale={isPlaceholderData}>{data.map(setlist => <SetlistListItem key={setlist.id} setlist={setlist} />)}</CardGrid>;
+  const emptyState = query
+    ? <EmptyState icon={<SearchX />} title={text.noMatchingSetlists} />
+    : <EmptyState icon={<ListMusic />} title={text.noSetlistsTitle} description={text.noSetlistsDescription} />;
+  return (
+    <ResultSwap requestKey={listRequestKey(query, sortState)} isPlaceholderData={isPlaceholderData}>
+      {isPending
+        ? <CardGridSkeleton count={COLLECTION_SKELETON_COUNT} />
+        : data?.length
+          ? <CardGrid isStale={isPlaceholderData}>{data.map(setlist => <SetlistListItem key={setlist.id} setlist={setlist} />)}</CardGrid>
+          : emptyState}
+    </ResultSwap>
+  );
 }
 
 /** The unfiltered lists a library tab opens on, in the sort its collections show. */
@@ -88,7 +103,7 @@ function LibraryCounts({ space }: { space: Space }) {
   const setlists = useSetlistList({ space, sort: 'created', order: 'desc' });
   // A blank line holds the subtitle's height, so the counts arriving never push the tabs and the list down.
   if (!scores.data || !setlists.data) return ' ';
-  return <span className="animate-fade-in">{text.counts(setlists.data.length, scores.data.length)}</span>;
+  return <ArrivalFadeIn>{text.counts(setlists.data.length, scores.data.length)}</ArrivalFadeIn>;
 }
 
 /** One page for both libraries: `/library` (personal) and `/team` (shared). */
@@ -109,8 +124,8 @@ export function LibraryPage({ space }: { space: Space }) {
       <div className="thin-scroll shrink-0 overflow-hidden">
         <PageGutter>
           <PageHeader
-            title={text.title[space]}
-            subtitle={<LibraryCounts key={space} space={space} />}
+            title={<TextFadeSwap swapKey={space}>{text.title[space]}</TextFadeSwap>}
+            subtitle={<TextFadeSwap swapKey={space}><LibraryCounts space={space} /></TextFadeSwap>}
             actions={<UserAvatarLink to="/setting" className="desktop:hidden" />}
             className="mb-0 pb-0.5"
           >
@@ -133,12 +148,16 @@ export function LibraryPage({ space }: { space: Space }) {
           </PageHeader>
         </PageGutter>
       </div>
-      {/* Keyed by space: switching libraries starts the list at the top with its own data, never the other space's list dimmed as a placeholder. */}
-      <EdgeFadeScrollContent key={space} className="pb-(--shell-bottom-inset)">
-        <PageGutter>
-          {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
-        </PageGutter>
-      </EdgeFadeScrollContent>
+      {/* Swapped by space: switching libraries starts the list at the top with its own data, never the other space's list dimmed as a placeholder. */}
+      <FadeSwap swapKey={space} className="flex min-h-0 flex-1 flex-col">
+        <EdgeFadeScrollContent className="pb-(--shell-bottom-inset)">
+          <PageGutter>
+            <FadeSwap swapKey={collection}>
+              {collection === 'score' ? <ScoreCollection space={space} query={settledQuery} /> : <SetlistCollection space={space} query={settledQuery} />}
+            </FadeSwap>
+          </PageGutter>
+        </EdgeFadeScrollContent>
+      </FadeSwap>
       {space === 'team'
         ? <TeamAddButton collection={collection} />
         : collection === 'score'

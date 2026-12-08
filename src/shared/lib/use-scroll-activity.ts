@@ -12,7 +12,8 @@ export function useScrollActivity(ref: RefObject<HTMLElement | null>) {
     if (!element) return;
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
     const handleScroll = () => {
-      element.dataset.scrolling = '';
+      // Written once per gesture, not per scroll event: each write invalidates the scroller's style.
+      if (element.dataset.scrolling === undefined) element.dataset.scrolling = '';
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => delete element.dataset.scrolling, SCROLL_IDLE_MS);
     };

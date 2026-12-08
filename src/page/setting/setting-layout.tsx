@@ -6,7 +6,7 @@ import { BackButton, BackLink } from '@/shared/ui/back-button';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
-import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
+import { Sidebar, SidebarLinkList } from '@/shared/ui/sidebar';
 import { AccountLinkCard } from './account-section';
 import { SettingGroup, SettingLinkRow } from './setting-group';
 import { SETTING_SECTIONS, useVisibleSettingSections } from './setting-section';
@@ -27,8 +27,8 @@ function SettingSidebar() {
         <span aria-hidden className="h-4 w-px bg-border" />
         <h1 className="px-2 text-body font-semibold text-fg-title">{text.setting}</h1>
       </div>
-      <nav className="mt-6 flex flex-col gap-1">
-        {sections.map(({ key, icon }) => <SidebarLink key={key} name={key} to={`${SETTING_ROOT}/${key}`} label={text.section[key]} icon={icon} />)}
+      <nav className="mt-6">
+        <SidebarLinkList items={sections.map(({ key, icon }) => ({ to: `${SETTING_ROOT}/${key}`, label: text.section[key], icon }))} />
       </nav>
     </Sidebar>
   );

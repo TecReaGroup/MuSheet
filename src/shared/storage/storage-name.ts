@@ -37,6 +37,8 @@ export const SERVICE_WORKER_CACHE = {
   staticPrefix: 'musheet-static-',
   /** Hashed bundle files and content-addressed server files; kept across releases. */
   immutable: 'musheet-immutable',
+  /** Files another app shared in, held only until the app opens the import dialog with them. */
+  sharedFile: 'musheet-shared-file',
 } as const;
 
 export type LocalStorageKey = (typeof LOCAL_STORAGE_KEY)[keyof typeof LOCAL_STORAGE_KEY];

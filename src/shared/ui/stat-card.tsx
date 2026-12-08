@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { COMMON_TEXT } from '../i18n/common-text';
 import { useText } from '../i18n/text';
+import { ArrivalFadeIn } from './page-arrival';
 import { Skeleton } from './skeleton';
 
 const KIND_STYLE = {
@@ -30,7 +31,7 @@ export function StatCard({ kind, count, detail, to }: StatCardProps) {
       </span>
       {count === undefined
         ? <Skeleton className="mt-4 h-5 w-10 bg-surface/70" />
-        : <span className="mt-4 block animate-fade-in text-title font-semibold leading-none text-fg tabular-nums">{count}</span>}
+        : <ArrivalFadeIn className="mt-4 block text-title font-semibold leading-none text-fg tabular-nums">{count}</ArrivalFadeIn>}
       {detail && <span className="mt-1 block truncate text-caption text-fg-subtle tabular-nums">{detail}</span>}
     </Link>
   );

@@ -6,11 +6,11 @@ import { useLibraryOpeningLists } from '@/page/library/library-page';
 import { defineText, useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Wordmark } from '@/shared/ui/logo';
-import { NavIndicator, navItemTransitionStyle } from '@/shared/ui/nav-indicator';
+import { NavRowIndicator, useActiveNavIndex } from '@/shared/ui/nav-indicator';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { PageOutlet } from '@/shared/ui/page-outlet';
 import { ScrollContent } from '@/shared/ui/scroll-content';
-import { Sidebar, SidebarLink } from '@/shared/ui/sidebar';
+import { Sidebar, SidebarLinkList } from '@/shared/ui/sidebar';
 
 type NavKey = 'home' | 'library' | 'team';
 
@@ -40,8 +40,8 @@ function SidebarNav() {
   return (
     <Sidebar>
       <Wordmark size="md" className="px-2" />
-      <nav className="mt-8 flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map(({ key, to, icon, end }) => <SidebarLink key={to} name={key} to={to} label={text[key]} icon={icon} end={end} />)}
+      <nav className="mt-8 flex flex-1 flex-col">
+        <SidebarLinkList items={NAV_ITEMS.map(item => ({ ...item, label: text[item.key] }))} />
         <div className="mb-2 mt-auto">
           <UserCard to={SETTING_PATH} />
         </div>
@@ -52,31 +52,31 @@ function SidebarNav() {
 
 function BottomNav() {
   const text = useText(NAV_TEXT);
+  const [activeIndex, selectIndex] = useActiveNavIndex(NAV_ITEMS);
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-lg desktop:hidden">
-      <div className="flex">
-        {NAV_ITEMS.map(({ key, to, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            viewTransition
-            className={({ isActive }) => cn(
-              'flex flex-1 flex-col items-center gap-1 pb-2 pt-2 text-micro font-medium transition-colors',
-              isActive ? 'text-score' : 'text-fg-quiet',
-            )}
-          >
-            {({ isActive }) => (
-              <>
-                <span className="relative flex h-8 w-14 items-center justify-center">
-                  {isActive && <NavIndicator className="rounded-full bg-score-soft" />}
-                  <Icon className="relative size-5.5" strokeWidth={isActive ? 2.25 : 2} style={navItemTransitionStyle(key)} />
-                </span>
-                {text[key]}
-              </>
-            )}
-          </NavLink>
-        ))}
+      <div className="relative flex">
+        <NavRowIndicator index={activeIndex} count={NAV_ITEMS.length} className="mt-2 h-8 w-14 rounded-full bg-score-soft" />
+        {NAV_ITEMS.map(({ key, to, icon: Icon, end }, index) => {
+          const isActive = index === activeIndex;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={() => selectIndex(index)}
+              className={cn(
+                'relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2 text-micro font-medium transition-colors',
+                isActive ? 'text-score' : 'text-fg-quiet',
+              )}
+            >
+              <span className="flex h-8 w-14 items-center justify-center">
+                <Icon className="size-5.5" strokeWidth={isActive ? 2.25 : 2} />
+              </span>
+              {text[key]}
+            </NavLink>
+          );
+        })}
       </div>
     </nav>
   );

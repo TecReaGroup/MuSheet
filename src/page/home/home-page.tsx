@@ -7,6 +7,7 @@ import { useDeviceTier, type DeviceTier } from '@/shared/lib/device-tier';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
+import { FadeSwap } from '@/shared/ui/page-arrival';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { EdgeFadeScrollContent } from '@/shared/ui/scroll-edge-fade';
 import { StatCard } from '@/shared/ui/stat-card';
@@ -110,17 +111,20 @@ export function HomePage() {
         </PageGutter>
       </div>
       <div className="relative -mt-6 flex min-h-0 flex-1 flex-col rounded-t-sheet bg-canvas pt-5 desktop:mt-0 desktop:rounded-none desktop:pt-0">
-        {!settledQuery && (
-          <PageGutter className="shrink-0">
-            <LibraryStats />
-          </PageGutter>
-        )}
-        <EdgeFadeScrollContent className="pb-(--shell-bottom-inset)">
-          {/* The fade already spaces the list from the stats, so the first shelf needs less lead-in than mt-8. */}
-          <PageGutter className="*:first:mt-0">
-            {settledQuery ? <SearchResult query={settledQuery} /> : <RecentContent />}
-          </PageGutter>
-        </EdgeFadeScrollContent>
+        {/* Stats go with the recent shelves: starting or clearing a search swaps both together. */}
+        <FadeSwap swapKey={settledQuery ? 'search' : 'recent'} className="flex min-h-0 flex-1 flex-col">
+          {!settledQuery && (
+            <PageGutter className="shrink-0">
+              <LibraryStats />
+            </PageGutter>
+          )}
+          <EdgeFadeScrollContent className="pb-(--shell-bottom-inset)">
+            {/* The fade already spaces the list from the stats, so the first shelf needs less lead-in than mt-8. */}
+            <PageGutter className="*:first:mt-0">
+              {settledQuery ? <SearchResult query={settledQuery} /> : <RecentContent />}
+            </PageGutter>
+          </EdgeFadeScrollContent>
+        </FadeSwap>
       </div>
     </div>
   );

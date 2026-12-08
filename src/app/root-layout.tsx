@@ -4,6 +4,7 @@ import { readActiveSpace } from '@/entity/space/active-space';
 import { useImportDialogStore } from '@/feature/score-import/import-dialog-store';
 import { ImportScoreDialog } from '@/feature/score-import/import-score-dialog';
 import { isImportableFile } from '@/feature/score-import/prepare-pdf';
+import { useSharedFileImport } from '@/feature/score-import/use-shared-file-import';
 import { CreateSetlistDialog } from '@/feature/setlist-edit/create-setlist-dialog';
 import { DeletionPromptHost } from '@/shared/ui/confirm-dialog';
 
@@ -33,6 +34,7 @@ function useGlobalPdfDrop() {
 
 export function RootLayout() {
   useGlobalPdfDrop();
+  useSharedFileImport();
   return (
     <>
       <Outlet />

@@ -7,6 +7,7 @@ import { defineText, useText } from '@/shared/i18n/text';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { ResultSwap } from '@/shared/ui/page-arrival';
 import { PickList, PickListSkeleton, toggleSelection } from '@/shared/ui/pick-list';
 import { SearchField } from '@/shared/ui/search-field';
 
@@ -38,7 +39,7 @@ export function AddScoresDialog({ setlist, open, onOpenChange }: AddScoresDialog
   const commonText = useText(COMMON_TEXT);
   const { query, setQuery, settledQuery } = useSearchQuery();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const { data: scores, isPending } = useScoreList({ space: setlist.space, query: settledQuery || undefined, sort: 'title', order: 'asc' });
+  const { data: scores, isPending, isPlaceholderData } = useScoreList({ space: setlist.space, query: settledQuery || undefined, sort: 'title', order: 'asc' });
   const memberIds = new Set(setlist.scores.map(score => score.id));
   const candidates = (scores ?? []).filter(score => !memberIds.has(score.id));
 
@@ -72,15 +73,17 @@ export function AddScoresDialog({ setlist, open, onOpenChange }: AddScoresDialog
         </>
       )}
     >
-      {isPending ? <PickListSkeleton /> : (
-        <PickList
-          items={candidates.map(score => ({ id: score.id, kind: 'score', title: score.title, subtitle: score.composer || commonText.noComposer }))}
-          selectedIds={selectedIds}
-          onToggle={toggle}
-          tone="setlist"
-          emptyMessage={text.noCandidates}
-        />
-      )}
+      <ResultSwap requestKey={settledQuery} isPlaceholderData={isPlaceholderData}>
+        {isPending ? <PickListSkeleton /> : (
+          <PickList
+            items={candidates.map(score => ({ id: score.id, kind: 'score', title: score.title, subtitle: score.composer || commonText.noComposer }))}
+            selectedIds={selectedIds}
+            onToggle={toggle}
+            tone="setlist"
+            emptyMessage={text.noCandidates}
+          />
+        )}
+      </ResultSwap>
     </Dialog>
   );
 }

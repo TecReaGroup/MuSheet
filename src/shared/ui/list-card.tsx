@@ -15,12 +15,17 @@ interface ListCardProps {
   className?: string;
 }
 
+// Off-screen cards skip layout and paint, so a long library renders and scrolls without dropped frames; 74px is a
+// one-line-meta card's height, used only until the card has rendered once (`auto`).
+const OFFSCREEN_SKIP_STYLE = '[content-visibility:auto] [contain-intrinsic-block-size:auto_74px]';
+
 /** Shared row card: leading visual + text block, whole card opens; `trailing` holds actions that must not open it. */
 export function ListCard({ leading, title, badge, subtitle, meta, trailing, onOpen, className }: ListCardProps) {
   return (
     <div
       className={cn(
         'group relative flex items-center gap-3.5 rounded-panel border border-border bg-surface py-3 pl-3 pr-1 transition-[background-color,border-color] hover:border-score/30 active:bg-muted/60',
+        OFFSCREEN_SKIP_STYLE,
         className,
       )}
     >
