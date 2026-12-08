@@ -91,7 +91,7 @@ export function ScrollPageLayout() {
 export function AppShell() {
   return (
     // The frame never scrolls; each page places its own ScrollContent and pads its end by `--shell-bottom-inset` to clear the bottom nav.
-    <div className="h-dvh overflow-hidden">
+    <div className="h-app overflow-hidden">
       <SidebarNav />
       <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] desktop:ml-64 desktop:[--shell-bottom-inset:3rem]">
         <PageOutlet className="h-full" />

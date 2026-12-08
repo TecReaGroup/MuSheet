@@ -17,7 +17,7 @@ export function LoginPage() {
   if (session.data) return <Navigate to={redirectTo} replace />;
 
   return (
-    <main className="flex min-h-dvh flex-col bg-stone-100 dark:bg-canvas">
+    <main className="flex min-h-app flex-col bg-stone-100 dark:bg-canvas">
       <header className="flex items-center justify-between gap-4 px-5 py-4">
         <Wordmark size="sm" />
         <LocaleMenu />

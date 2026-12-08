@@ -6,7 +6,7 @@ export function SelectionThumb({ index, count }: { index: number; count: number 
   return (
     <span
       aria-hidden
-      className="absolute inset-y-1 left-1 rounded-tag bg-surface transition-transform duration-300 ease-out-quart dark:bg-surface-raised"
+      className="absolute inset-y-1 left-1 rounded-tag bg-surface transition-transform duration-300 ease-out-quart dark:bg-fg-faint"
       style={{ width: `calc((100% - 0.5rem) / ${count})`, transform: `translateX(${index * 100}%)` }}
     />
   );

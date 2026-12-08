@@ -83,7 +83,7 @@ function SectionHeading({ sectionKey }: { sectionKey: SettingSectionKey }) {
 
 export function SettingLayout() {
   return (
-    <div className="h-dvh overflow-hidden">
+    <div className="h-app overflow-hidden">
       <SettingSidebar />
       <ScrollContent className="pb-[calc(3rem+env(safe-area-inset-bottom))] desktop:pl-64">
         <SettingTopBar />

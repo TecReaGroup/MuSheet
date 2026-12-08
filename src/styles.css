@@ -138,8 +138,7 @@
   --surface-raised: #27272a;
   --canvas: #09090b;
   --paper: #1c1c1f;
-  /* The dark reader inverts the score only partly, so paper lands on 255 × (1 − 0.905) ≈ 24, matching the
-     --surface top bar (#18181b; invert can only yield greys), and ink on ≈ 231. */
+  /* The dark reader inverts the score only partly, so paper lands on 255 × (1 − 0.905) ≈ 24 and ink on ≈ 231. */
   --reader-invert: 0.905;
   --reader: #1c1c1c;
   --muted: #27272a;
@@ -334,6 +333,26 @@
     font-size: var(--density);
   }
 
+  /* App height: the visible height in a browser tab (100dvh leaves room for its toolbars). */
+  :root {
+    --app-height: 100dvh;
+  }
+
+  /* NOTE: iOS installed web app with a black-translucent status bar launches with 100dvh, 100svh and 100%
+     short by the status-bar height, leaving a band at the bottom (WebKit bug 301108). 100vh is the full screen
+     there, and sizing the root with it also makes iOS grow the viewport, so position: fixed elements reach the
+     bottom edge too. */
+  @media (display-mode: standalone) {
+    :root {
+      --app-height: 100vh;
+    }
+  }
+
+  html,
+  body {
+    height: var(--app-height);
+  }
+
   body {
     @apply bg-canvas text-body text-fg antialiased;
     font-synthesis: none;
@@ -374,6 +393,14 @@
       user-select: text;
     }
   }
+}
+
+@utility h-app {
+  height: var(--app-height);
+}
+
+@utility min-h-app {
+  min-height: var(--app-height);
 }
 
 @utility pb-safe {

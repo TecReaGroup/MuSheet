@@ -49,3 +49,42 @@ export async function renderPageToCanvas(document: PDFDocumentProxy, pageNumber:
   page.cleanup();
   return canvas;
 }
+
+/**
+ * Renders only `region` (in CSS pixels of the page laid out `pageWidth` wide) onto a fresh white canvas, at
+ * `pixelScale` pixels per CSS pixel. This keeps zoomed-in detail sharp without a canvas the size of the whole
+ * magnified page. Aborting `signal` cancels the render and rejects.
+ */
+export async function renderPageRegion(
+  document: PDFDocumentProxy,
+  pageNumber: number,
+  pageWidth: number,
+  region: { x: number; y: number; width: number; height: number },
+  pixelScale: number,
+  signal: AbortSignal,
+) {
+  const page = await document.getPage(pageNumber);
+  signal.throwIfAborted();
+  const viewport = page.getViewport({ scale: (pageWidth * pixelScale) / page.getViewport({ scale: 1 }).width });
+  const canvas = window.document.createElement('canvas');
+  canvas.width = Math.round(region.width * pixelScale);
+  canvas.height = Math.round(region.height * pixelScale);
+  const context = canvas.getContext('2d', { alpha: false })!;
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const task = page.render({
+    canvas,
+    canvasContext: context,
+    viewport,
+    transform: [1, 0, 0, 1, -region.x * pixelScale, -region.y * pixelScale],
+  });
+  const cancel = () => task.cancel();
+  signal.addEventListener('abort', cancel);
+  try {
+    await task.promise;
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    page.cleanup();
+  }
+  return canvas;
+}

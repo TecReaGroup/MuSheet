@@ -36,8 +36,8 @@ export function OrientationGuard() {
   const isTouch = useMediaQuery(TOUCH_QUERY);
   const isTablet = useDeviceTier() === 'tablet';
   const isLandscape = useMediaQuery(LANDSCAPE_QUERY);
-  const isTabletLandscapeAllowed = useTabletLandscapeStore(state => state.isAllowed);
-  const mayRotate = !isTouch || (isTablet && isTabletLandscapeAllowed);
+  // TODO: Trial of tablet landscape on every screen; drop useAllowTabletLandscape and its store if it stays.
+  const mayRotate = !isTouch || isTablet;
 
   useEffect(() => {
     if (isTouch) requestOrientationLock(mayRotate ? 'any' : 'portrait');

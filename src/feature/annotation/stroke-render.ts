@@ -1,5 +1,6 @@
 import type { Stroke } from '@contract/api';
 import { getStroke } from 'perfect-freehand';
+import type { Rect, Size } from '@/shared/lib/geometry';
 
 const HIGHLIGHTER_ALPHA = 0.35;
 // Pointer Events report exactly 0.5 when the device has no pressure sensor (mouse, most fingers).
@@ -40,18 +41,21 @@ export function paintStroke(context: CanvasRenderingContext2D, stroke: Stroke, w
   context.restore();
 }
 
-/** Clears and repaints a canvas whose CSS size is width×height, at `pixelScale` backing pixels per CSS pixel. */
-export function paintStrokes(canvas: HTMLCanvasElement, strokes: Stroke[], width: number, height: number, pixelScale: number) {
-  const pixelWidth = Math.round(width * pixelScale);
-  const pixelHeight = Math.round(height * pixelScale);
+/**
+ * Clears and repaints a canvas covering `region` of a page laid out at `page` CSS size, at `pixelScale`
+ * backing pixels per CSS pixel. A region smaller than the page is how zoomed-in detail stays sharp.
+ */
+export function paintStrokes(canvas: HTMLCanvasElement, strokes: Stroke[], page: Size, region: Rect, pixelScale: number) {
+  const pixelWidth = Math.round(region.width * pixelScale);
+  const pixelHeight = Math.round(region.height * pixelScale);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
     canvas.width = pixelWidth;
     canvas.height = pixelHeight;
   }
   const context = canvas.getContext('2d')!;
-  context.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-  context.clearRect(0, 0, width, height);
-  for (const stroke of strokes) paintStroke(context, stroke, width, height);
+  context.setTransform(pixelScale, 0, 0, pixelScale, -region.x * pixelScale, -region.y * pixelScale);
+  context.clearRect(region.x, region.y, region.width, region.height);
+  for (const stroke of strokes) paintStroke(context, stroke, page.width, page.height);
 }
 
 /** Index of the topmost stroke within `radius` of a point, all in CSS pixels, or -1. */

@@ -19,14 +19,14 @@ export function RequireSession() {
   if (session.data) return <Outlet />;
   if (session.isPending) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-canvas">
+      <div className="flex min-h-app items-center justify-center bg-canvas">
         <Spinner className="size-6 animate-deferred-in" />
       </div>
     );
   }
   if (session.isError) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas text-body text-fg-muted">
+      <div className="flex min-h-app flex-col items-center justify-center gap-4 bg-canvas text-body text-fg-muted">
         {text.serverUnreachable}
         <Button size="sm" onClick={() => void session.refetch()}>{text.retry}</Button>
       </div>

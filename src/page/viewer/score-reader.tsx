@@ -13,7 +13,6 @@ import { saveReadingPosition } from '@/feature/page-turn/reading-position';
 import { usePageTurnKeys } from '@/feature/page-turn/use-page-turn-keys';
 import {
   canShowSpread,
-  fitInto,
   nextPage,
   previousPage,
   type ViewLayout,
@@ -23,7 +22,8 @@ import { usePdfDocument } from '@/feature/pdf-render/use-pdf-document';
 import { findPlayableIndex, preferredPart, viewerPath } from '@/feature/performance-mode/setlist-route';
 import { SetlistDrawer } from '@/feature/performance-mode/setlist-drawer';
 import { usePreferenceStore } from '@/feature/preference/preference-store';
-import { useViewerGesture } from '@/feature/viewer-gesture/use-viewer-gesture';
+import { isPointerReservedForDrawing } from '@/feature/annotation/drawing-pointer-arbiter';
+import { useViewerGesture, type TurnDirection } from '@/feature/viewer-gesture/use-viewer-gesture';
 import { queryClient } from '@/shared/api/query-client';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { readText, useText } from '@/shared/i18n/text';
@@ -32,9 +32,10 @@ import { log } from '@/shared/lib/logger';
 import { useElementSize } from '@/shared/lib/use-element-size';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
-import { PageStage } from './page-stage';
+import { PageStage, type StageSlot } from './page-stage';
 import { PageTurnButton } from './page-turn-button';
 import { ViewerBottomBar } from './viewer-bottom-bar';
+import { layoutSlot, slotPitch } from './stage-layout';
 import { ViewerTopBar } from './viewer-top-bar';
 import { VIEWER_TEXT } from './viewer-text';
 
@@ -112,57 +113,65 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
     goToSetlistItem(targetIndex, direction === 1 ? 1 : 'last');
   };
 
-  const gesture = useViewerGesture(stageRef, {
-    onTap: () => {
-      if (!isEditing) setIsChromeVisible(visible => !visible);
-    },
-    onSwipe: direction => turn(direction),
-  });
+  const neighbourPages = { next: nextPage(page, layout, pageCount), previous: previousPage(page, layout) };
+  const slots: StageSlot[] = pdf && box.width > 0
+    ? [
+      typeof neighbourPages.previous === 'number' && { offset: -1 as const, layout: layoutSlot(pdf.pageSizes, layout, neighbourPages.previous, box) },
+      { offset: 0 as const, layout: layoutSlot(pdf.pageSizes, layout, page, box) },
+      typeof neighbourPages.next === 'number' && { offset: 1 as const, layout: layoutSlot(pdf.pageSizes, layout, neighbourPages.next, box) },
+    ].filter(slot => slot !== false)
+    : [];
+  const currentSlot = slots.find(slot => slot.offset === 0);
 
-  function turn(direction: 'next' | 'previous') {
+  function turn(direction: TurnDirection) {
     if (!pdf) return;
-    const result = direction === 'next'
-      ? nextPage(page, layout, pageCount)
-      : previousPage(page, layout);
+    const result = neighbourPages[direction];
     if (result === 'past-end') return goToNeighbourSong(1);
     if (result === 'before-start') return goToNeighbourSong(-1);
     setPage(result);
-    gesture.resetZoom();
   }
+
+  const gesture = useViewerGesture(stageRef, {
+    page,
+    viewport: box,
+    content: currentSlot?.layout.bounds ?? { x: 0, y: 0, ...box },
+    turnDistance: slotPitch(box),
+    canTurn: { next: typeof neighbourPages.next === 'number', previous: typeof neighbourPages.previous === 'number' },
+    isPointerReserved: isPointerReservedForDrawing,
+    onTap: () => {
+      if (!isEditing) setIsChromeVisible(visible => !visible);
+    },
+    onTurn: turn,
+  });
 
   usePageTurnKeys(() => turn('next'), () => turn('previous'));
 
+  // The neighbouring slots are already mounted; warm the one a further turn ahead.
   useEffect(() => {
     if (!pdf || box.width === 0) return;
-    const slot = layout === 'spread' ? { width: box.width / 2, height: box.height } : box;
-    const step = layout === 'spread' ? 2 : 1;
-    for (const neighbour of [page + step, page + step + 1, page - step]) {
-      const size = pdf.pageSizes[neighbour - 1];
-      if (!size) continue;
-      const fitted = fitInto(size, slot);
-      prefetchPdfPage(pdf, neighbour, fitted.width, fitted.height);
-    }
+    const ahead = page + (layout === 'spread' ? 4 : 2);
+    if (ahead > pdf.pageSizes.length) return;
+    for (const placement of layoutSlot(pdf.pageSizes, layout, ahead, box).pages) prefetchPdfPage(pdf, placement.pageNumber, placement.width, placement.height);
   }, [pdf, page, layout, box]);
 
   const startEditing = () => {
     setIsEditing(true);
     setIsChromeVisible(true);
-    gesture.resetZoom();
   };
 
   const pageLabel = describePage(page, layout, pageCount);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-reader text-fg">
-      <div ref={stageRef} className="absolute inset-0 select-none scrollbar-none" {...gesture.stageProps}>
-        {pdf && box.width > 0 && (
+      <div ref={stageRef} className="absolute inset-0 overflow-hidden select-none">
+        {pdf && slots.length > 0 && (
           <PageStage
             pdf={pdf}
-            layout={layout}
-            page={page}
-            box={box}
-            contentRef={gesture.contentRef}
-            layoutScale={gesture.layoutScale}
+            slots={slots}
+            stage={box}
+            camera={gesture.camera}
+            cameraRef={gesture.cameraRef}
+            trackRef={gesture.trackRef}
             strokesFor={page => (book.isSettled ? book.strokesOf(page) : undefined)}
             drawingFor={page => (isEditing && book.isLoaded ? {
               onStroke: stroke => {

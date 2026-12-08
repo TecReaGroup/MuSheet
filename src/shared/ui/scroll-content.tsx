@@ -34,7 +34,7 @@ interface ScrollContentProps {
 }
 
 /**
- * The page's scroll container; give it a bounded height (an `h-dvh overflow-hidden` frame).
+ * The page's scroll container; give it a bounded height (an `h-app overflow-hidden` frame).
  * The document itself never scrolls, so every page gets the same thin scrollbar.
  */
 export function ScrollContent({ className, children }: ScrollContentProps) {
