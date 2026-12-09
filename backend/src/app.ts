@@ -19,8 +19,6 @@ import { registerScoreRoutes } from './module/score/score-route';
 import { registerSetlistRoutes } from './module/setlist/setlist-route';
 import { registerUserRoutes } from './module/user/user-route';
 
-// Annotation pages with many dense strokes exceed Fastify's 1MB default.
-const JSON_BODY_LIMIT_BYTES = 8 * 1024 * 1024;
 const BINARY_UPLOAD_TYPES = ['application/pdf', 'image/jpeg'];
 
 function logResponse(request: FastifyRequest, reply: FastifyReply, done: () => void) {
@@ -38,7 +36,7 @@ function isApiOrFile(url: string) {
 }
 
 export async function buildApp() {
-  const app = Fastify({ logger: false, bodyLimit: JSON_BODY_LIMIT_BYTES, genReqId: () => randomUUID() });
+  const app = Fastify({ logger: false, genReqId: () => randomUUID() });
 
   // Uploads arrive as raw bodies and are streamed (hashed + size-limited) by the PDF module.
   app.addContentTypeParser(BINARY_UPLOAD_TYPES, (_request, payload, done) => done(null, payload));

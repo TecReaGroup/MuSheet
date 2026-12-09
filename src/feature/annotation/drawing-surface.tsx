@@ -9,7 +9,8 @@ import { findStrokeAt, releaseLiveCanvas, repaintLiveStroke } from './stroke-ren
 import { StrokeSampler } from './stroke-sampler';
 
 export interface DrawingHandlers {
-  onStroke: (stroke: Stroke) => void;
+  /** Returns false when the stroke was not kept; its live ink is then cleared here. */
+  onStroke: (stroke: Stroke) => boolean;
   onErase: (strokeIndex: number) => void;
 }
 
@@ -129,7 +130,7 @@ export function DrawingSurface({ strokes, width, height, inkRegion, inkPixelScal
       clearLive();
       return;
     }
-    drawing.onStroke({ tool, points, ...strokeStyleFor(tool, style) });
+    if (!drawing.onStroke({ tool, points, ...strokeStyleFor(tool, style) })) clearLive();
   };
 
   const abandonStroke = () => {

@@ -3,8 +3,9 @@ import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-cl
 import { createKeyValueStore } from '../storage/key-value-store';
 import { INDEXED_DB_NAME } from '../storage/storage-name';
 
-// Matches the default login lifetime, so a library read before going offline stays readable while the session is.
-export const QUERY_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// As close to the 30-day login lifetime as a timer allows: this is also the queries' gcTime, a setTimeout delay,
+// and past 2^31-1 ms (~24.8 days) timers fire at once, which dropped every unused query from the offline cache.
+export const QUERY_CACHE_MAX_AGE_MS = 24 * 24 * 60 * 60 * 1000;
 const PERSIST_THROTTLE_MS = 1000;
 
 const queryCacheStore = createKeyValueStore<string>(INDEXED_DB_NAME.queryCache);

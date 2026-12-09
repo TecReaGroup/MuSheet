@@ -1,4 +1,4 @@
-import { copyFile, mkdir, rename, rm } from 'node:fs/promises';
+import { access, copyFile, mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { appConfig } from '../config/app-config';
 import { projectPath } from '../config/project-path';
@@ -32,13 +32,25 @@ export async function ensureStorageDirs() {
   await Promise.all([PDF_DIR, THUMBNAIL_DIR, AVATAR_DIR, projectPath.temp].map(dir => mkdir(dir, { recursive: true })));
 }
 
-/** Moves a finished upload into storage; falls back to copy when temp and data live on different volumes (Docker bind mounts). */
+async function exists(path: string) {
+  return access(path).then(() => true, () => false);
+}
+
+/**
+ * Moves a finished upload into storage; falls back to copy when temp and data live on different volumes (Docker bind mounts).
+ * Stored files are content-addressed, so a destination that already exists holds these very bytes: Windows refuses to
+ * rename onto a file another upload of the same content just placed, and that upload already did the job.
+ */
 export async function moveIntoStorage(source: string, destination: string) {
   try {
     await rename(source, destination);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
-    await copyFile(source, destination);
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'EXDEV') {
+      await copyFile(source, destination);
+    } else if (code !== 'EPERM' || !(await exists(destination))) {
+      throw error;
+    }
     await rm(source, { force: true });
   }
 }

@@ -30,7 +30,7 @@ export function ScrollArea({ className, style, viewportRef, children }: ScrollAr
       {/* The thumb paints with currentColor so the bar's colour can transition. `--scrollbar-bottom-inset` lifts the bar clear of a nav floating over the content's end. */}
       <ScrollAreaPrimitive.Scrollbar
         orientation="vertical"
-        className="z-20 mb-[var(--scrollbar-bottom-inset,0px)] flex w-2 touch-none select-none p-0.5 py-2 text-border transition-colors duration-500 group-hover/scroll:text-fg-faint peer-data-scrolling/viewport:text-fg-subtle peer-data-scrolling/viewport:duration-120"
+        className="z-20 mb-(--scrollbar-bottom-inset,0px) flex w-2 touch-none select-none p-0.5 py-2 text-border transition-colors duration-500 group-hover/scroll:text-fg-faint peer-data-scrolling/viewport:text-fg-subtle peer-data-scrolling/viewport:duration-120"
       >
         <ScrollAreaPrimitive.Thumb className="relative flex-1 rounded-full bg-current" />
       </ScrollAreaPrimitive.Scrollbar>

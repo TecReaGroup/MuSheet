@@ -1,4 +1,4 @@
-import { MAX_POINTS_PER_STROKE, type Stroke } from '@contract/api';
+import { clampStrokeCoordinate, clampStrokePressure, MAX_POINTS_PER_STROKE, type Stroke } from '@contract/api';
 
 type Point = Stroke['points'][number];
 
@@ -30,6 +30,13 @@ const FAST_PRESSURE = 0.3;
 const MIN_PEN_PRESSURE = 0.08;
 // Weight of each new pressure reading: stylus pressure jitters sample to sample.
 const PRESSURE_SMOOTHING = 0.3;
+// Stored precision: 1e-5 of a page is ~0.1px on a 3000px page at 4× zoom, and halves the JSON of a full-precision point.
+const COORDINATE_SCALE = 1e5;
+const PRESSURE_SCALE = 1e3;
+
+function roundTo(scale: number, value: number) {
+  return Math.round(value * scale) / scale;
+}
 
 function smoothingFactor(cutoffHz: number, elapsedSeconds: number) {
   const timeConstant = 1 / (2 * Math.PI * cutoffHz);
@@ -130,6 +137,10 @@ export class StrokeSampler {
 
   // Bounds come from getBoundingClientRect, which includes the viewer's zoom, so points stay page-relative at any zoom.
   private toPagePoint(clientX: number, clientY: number, pressure: number): Point {
-    return [(clientX - this.bounds.left) / this.bounds.width, (clientY - this.bounds.top) / this.bounds.height, pressure];
+    return [
+      roundTo(COORDINATE_SCALE, clampStrokeCoordinate((clientX - this.bounds.left) / this.bounds.width)),
+      roundTo(COORDINATE_SCALE, clampStrokeCoordinate((clientY - this.bounds.top) / this.bounds.height)),
+      roundTo(PRESSURE_SCALE, clampStrokePressure(pressure)),
+    ];
   }
 }

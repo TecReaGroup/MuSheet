@@ -1,11 +1,18 @@
-import type { AnnotationBook, Stroke } from '@contract/api';
+import { isWithinPageLimits, type AnnotationBook, type Stroke } from '@contract/api';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { toast } from 'sonner';
 import { requestJson } from '@/shared/api/http-client';
 import { queryClient } from '@/shared/api/query-client';
+import { defineText, readText } from '@/shared/i18n/text';
 import { pendingPagesOf, recordPageEdit, syncAnnotations, type PendingPage } from './annotation-outbox';
 
 const NO_STROKES: Stroke[] = [];
+
+const BOOK_TEXT = defineText({
+  'zh-CN': { pageFull: '本页标注已满，请先擦除一些' },
+  en: { pageFull: 'This page is full of annotations. Erase some first' },
+});
 
 interface PageHistory {
   past: Stroke[][];
@@ -123,6 +130,14 @@ export function useAnnotationBook(partId: string) {
     dispatch(action);
   }, []);
 
+  // A page the server would refuse could never sync, so the stroke is turned down here, while the user can still react.
+  const addStroke = (page: number, stroke: Stroke) => {
+    const isKept = isWithinPageLimits([...(state.pages[page] ?? NO_STROKES), stroke]);
+    if (isKept) edit({ type: 'append', page, stroke });
+    else toast.error(readText(BOOK_TEXT).pageFull);
+    return isKept;
+  };
+
   return {
     isLoaded: state.loaded,
     /** Loaded, or failed for good; the page can be shown either way. */
@@ -130,7 +145,8 @@ export function useAnnotationBook(partId: string) {
     strokesOf: (page: number) => state.pages[page] ?? NO_STROKES,
     canUndo: (page: number) => (state.history[page]?.past.length ?? 0) > 0,
     canRedo: (page: number) => (state.history[page]?.future.length ?? 0) > 0,
-    addStroke: (page: number, stroke: Stroke) => edit({ type: 'append', page, stroke }),
+    /** False when the page is full and the stroke was dropped. */
+    addStroke,
     removeStroke: (page: number, index: number) => edit({ type: 'remove', page, index }),
     clearPage: (page: number) => edit({ type: 'clear', page }),
     undo: (page: number) => edit({ type: 'undo', page }),

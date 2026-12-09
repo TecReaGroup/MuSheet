@@ -12,6 +12,12 @@ export const BPM_MAX = 300;
 export const TITLE_MAX_LENGTH = 120;
 export const MAX_STROKES_PER_PAGE = 2000;
 export const MAX_POINTS_PER_STROKE = 5000;
+// Caps a page's request body: at most ~60 bytes of JSON per point keeps any valid page under the annotation body limit.
+export const MAX_POINTS_PER_PAGE = 200_000;
+// A pen dragged off the page keeps reporting points; nothing past this margin is ever visible, and unbounded values
+// made curve flattening (which scales with point distance) freeze every reader of the page.
+export const STROKE_COORDINATE_MIN = -1;
+export const STROKE_COORDINATE_MAX = 2;
 export const ACCOUNT_MAX_LENGTH = 40;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 200;
@@ -117,18 +123,34 @@ export const annotationPageParamSchema = z.object({
   page: z.coerce.number().int().min(1),
 });
 
+function clampTo(min: number, max: number) {
+  return (value: number) => Math.min(max, Math.max(min, value));
+}
+
+export const clampStrokeCoordinate = clampTo(STROKE_COORDINATE_MIN, STROKE_COORDINATE_MAX);
+export const clampStrokePressure = clampTo(0, 1);
+
+// Clamped rather than rejected: a page saved before these bounds existed must still save after one more edit.
+const coordinateSchema = z.number().transform(clampStrokeCoordinate);
+
 /** Points are [x, y, pressure] with x/y normalised to 0..1 of the page so strokes survive any zoom or device size. */
 export const strokeSchema = z.object({
   tool: z.enum(ANNOTATION_TOOLS),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   width: z.number().positive().max(0.1),
-  points: z.array(z.tuple([z.number(), z.number(), z.number()])).min(1).max(MAX_POINTS_PER_STROKE),
+  points: z.array(z.tuple([coordinateSchema, coordinateSchema, z.number().transform(clampStrokePressure)])).min(1).max(MAX_POINTS_PER_STROKE),
 });
-export type Stroke = z.infer<typeof strokeSchema>;
+export type Stroke = z.output<typeof strokeSchema>;
 export type AnnotationTool = Stroke['tool'];
 
+/** Whether a page's strokes fit what the server stores; the client refuses a stroke that would break this. */
+export function isWithinPageLimits(strokes: Stroke[]) {
+  const pointCount = strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
+  return strokes.length <= MAX_STROKES_PER_PAGE && pointCount <= MAX_POINTS_PER_PAGE;
+}
+
 export const annotationPageRequestSchema = z.object({
-  strokes: z.array(strokeSchema).max(MAX_STROKES_PER_PAGE),
+  strokes: z.array(strokeSchema).refine(isWithinPageLimits, 'Page exceeds the stroke or point limit'),
   /** When the client made the edit; offline edits arrive late, so the server keeps the newest edit, not the latest arrival. */
   editedAt: z.iso.datetime(),
 });

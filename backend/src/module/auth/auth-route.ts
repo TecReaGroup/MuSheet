@@ -24,7 +24,13 @@ function readSessionCookie(request: FastifyRequest) {
   const header = request.headers.cookie ?? '';
   for (const pair of header.split(';')) {
     const [name, ...value] = pair.trim().split('=');
-    if (name === SESSION_COOKIE) return decodeURIComponent(value.join('='));
+    if (name !== SESSION_COOKIE) continue;
+    try {
+      return decodeURIComponent(value.join('='));
+    } catch {
+      // Malformed percent-encoding is just an invalid session, not a server error.
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -44,7 +50,17 @@ function needsRenewal(expiresAtMs: number) {
   return expiresAtMs - Date.now() < appConfig.sessionTtlMs / 2;
 }
 
-function isProtectedPath(path: string) {
+/**
+ * Judged on the decoded path, as the router and the static file server see it: on the raw URL,
+ * `/fil%65/...` slipped past the guard and was still served from `/file/`.
+ */
+function isProtectedPath(rawPath: string) {
+  let path: string;
+  try {
+    path = decodeURIComponent(rawPath);
+  } catch {
+    return true;
+  }
   const isApiOrFile = path === '/api' || path.startsWith('/api/') || path.startsWith('/file/');
   return isApiOrFile && !PUBLIC_API_PATHS.has(path);
 }

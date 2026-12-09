@@ -61,6 +61,17 @@ async function loadSetlistRow(executor: DbExecutor, condition: SQL | undefined) 
   return row;
 }
 
+/**
+ * Locks a visible setlist for the rest of the transaction and returns its space. Item edits go through it, so
+ * simultaneous appends cannot read the same max position: equal positions have no order, and the setlist
+ * would play in a different order on every load.
+ */
+async function lockSetlist(transaction: DbExecutor, setlistId: string, spaces: VisibleSpaceKeys) {
+  const [row] = await transaction.select({ spaceKey: setlist.spaceKey }).from(setlist).where(visibleSetlist(setlistId, spaces)).for('update');
+  if (!row) throw notFound('Setlist');
+  return row.spaceKey;
+}
+
 /** A setlist may only hold scores from its own space, so a team setlist never exposes someone's private score. */
 async function assertScoresInSpace(executor: DbExecutor, spaceKey: string, scoreIds: string[]) {
   if (scoreIds.length === 0) return;
@@ -116,7 +127,7 @@ export async function markSetlistOpened(setlistId: string, spaces: VisibleSpaceK
 export async function replaceSetlistItems(setlistId: string, spaces: VisibleSpaceKeys, scoreIds: string[]) {
   if (new Set(scoreIds).size !== scoreIds.length) throw new HttpError(400, 'duplicate_score', 'A score can appear once per setlist');
   await db.transaction(async transaction => {
-    const { spaceKey } = await loadSetlistRow(transaction, visibleSetlist(setlistId, spaces));
+    const spaceKey = await lockSetlist(transaction, setlistId, spaces);
     await assertScoresInSpace(transaction, spaceKey, scoreIds);
     await transaction.delete(setlistItem).where(eq(setlistItem.setlistId, setlistId));
     if (scoreIds.length > 0) {
@@ -128,7 +139,7 @@ export async function replaceSetlistItems(setlistId: string, spaces: VisibleSpac
 
 export async function appendSetlistItem(setlistId: string, spaces: VisibleSpaceKeys, scoreId: string) {
   await db.transaction(async transaction => {
-    const { spaceKey } = await loadSetlistRow(transaction, visibleSetlist(setlistId, spaces));
+    const spaceKey = await lockSetlist(transaction, setlistId, spaces);
     await assertScoresInSpace(transaction, spaceKey, [scoreId]);
     const [{ nextPosition }] = await transaction
       .select({ nextPosition: sql<number>`coalesce(max(${setlistItem.position}), -1)::int + 1` })
@@ -142,7 +153,7 @@ export async function appendSetlistItem(setlistId: string, spaces: VisibleSpaceK
 /** Removing a score that is already gone succeeds, so a retried or doubled removal never fails. */
 export async function removeSetlistItem(setlistId: string, spaces: VisibleSpaceKeys, scoreId: string) {
   await db.transaction(async transaction => {
-    await loadSetlistRow(transaction, visibleSetlist(setlistId, spaces));
+    await lockSetlist(transaction, setlistId, spaces);
     await transaction.delete(setlistItem).where(and(eq(setlistItem.setlistId, setlistId), eq(setlistItem.scoreId, scoreId)));
     await transaction.update(setlist).set({ updatedAt: new Date() }).where(eq(setlist.id, setlistId));
   });

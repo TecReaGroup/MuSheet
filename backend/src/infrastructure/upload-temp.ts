@@ -12,7 +12,12 @@ export interface UploadMeter {
   head(): Buffer;
 }
 
-function createUploadMeter(maxBytes: number, headBytes: number): UploadMeter & { stream: Transform } {
+/**
+ * Past `maxBytes` the meter keeps reading but drops the bytes, and the upload is refused once the body is in.
+ * Rejected: failing the stream at once. The pipeline then destroyed the request while the client was still
+ * sending, which left the keep-alive connection stuck and hung the next request sent over it.
+ */
+function createUploadMeter(maxBytes: number, headBytes: number): UploadMeter & { stream: Transform; isOverLimit(): boolean } {
   const hash = createHash('sha256');
   const headChunks: Buffer[] = [];
   let headLength = 0;
@@ -21,7 +26,7 @@ function createUploadMeter(maxBytes: number, headBytes: number): UploadMeter & {
     transform(chunk: Buffer, _encoding, callback) {
       size += chunk.length;
       if (size > maxBytes) {
-        callback(new HttpError(413, 'too_large', `Upload exceeds ${Math.round(maxBytes / 1024 / 1024)}MB`));
+        callback();
         return;
       }
       if (headLength < headBytes) {
@@ -34,6 +39,7 @@ function createUploadMeter(maxBytes: number, headBytes: number): UploadMeter & {
   });
   return {
     stream,
+    isOverLimit: () => size > maxBytes,
     digest: () => hash.digest('hex'),
     size: () => size,
     head: () => Buffer.concat(headChunks).subarray(0, headBytes),
@@ -46,6 +52,7 @@ export async function writeUploadToTemp(body: Readable, maxBytes: number, headBy
   const meter = createUploadMeter(maxBytes, headBytes);
   try {
     await pipeline(body, meter.stream, createWriteStream(tempPath));
+    if (meter.isOverLimit()) throw new HttpError(413, 'too_large', `Upload exceeds ${Math.round(maxBytes / 1024 / 1024)}MB`);
   } catch (error) {
     await rm(tempPath, { force: true });
     throw error;

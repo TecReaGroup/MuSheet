@@ -180,7 +180,7 @@ export function ScoreReader({ score, part, initialPage, setlistContext }: ScoreR
             drawingFor={page => (isEditing && book.isLoaded ? {
               onStroke: stroke => {
                 setLastDrawnPage(page);
-                book.addStroke(page, stroke);
+                return book.addStroke(page, stroke);
               },
               onErase: index => {
                 setLastDrawnPage(page);

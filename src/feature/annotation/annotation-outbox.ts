@@ -73,8 +73,19 @@ async function pushAllPending() {
   const userId = currentUserId();
   if (!userId) return;
   const pending = (await outboxStore.entries()).filter(([, entry]) => entry.userId === userId);
-  for (const [key, entry] of pending) await pushPending(key, entry);
-  if (pending.length > 0) log('info', 'Annotation', 'Synced offline annotation edits', { pageCount: pending.length });
+  // Every page gets its try: one that keeps failing must not hold back the pages queued after it.
+  let firstFailure: unknown;
+  let failedCount = 0;
+  for (const [key, entry] of pending) {
+    try {
+      await pushPending(key, entry);
+    } catch (error) {
+      firstFailure ??= error;
+      failedCount += 1;
+    }
+  }
+  if (pending.length > failedCount) log('info', 'Annotation', 'Synced offline annotation edits', { pageCount: pending.length - failedCount });
+  if (failedCount > 0) throw firstFailure;
 }
 
 /** Sends every queued edit of the current user; concurrent calls coalesce into one follow-up run. */

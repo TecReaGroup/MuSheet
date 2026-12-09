@@ -178,6 +178,7 @@ export class ViewerGestureEngine {
 
     if (gesture.kind === 'idle' || gesture.kind === 'ignored') {
       if (this.pointers.size === 0) this.gesture = { kind: 'idle' };
+      this.restIfReleased(point);
       return;
     }
     if (gesture.kind === 'pinch') {
@@ -188,9 +189,19 @@ export class ViewerGestureEngine {
 
     this.gesture = this.pointers.size > 0 ? { kind: 'ignored' } : { kind: 'idle' };
     if (gesture.kind === 'press' && !isCancelled && event.timeStamp - gesture.startTime < TAP_MAX_DURATION_MS) this.handleTap(point, event.timeStamp);
+    if (gesture.kind === 'press') this.restIfReleased(point);
     if (gesture.kind === 'pan') this.releasePan(point, isCancelled ? null : event.timeStamp);
     if (gesture.kind === 'track') this.releaseTrack(isCancelled ? null : event.timeStamp);
   };
+
+  /**
+   * A grab freezes a running animation where it is (as native scrolling does), possibly past an edge or the zoom limits.
+   * A release that starts no motion of its own (a tap, an ignored drag) must still bring the view back to rest,
+   * or it stays there, and React, never told, keeps rendering detail for an older camera.
+   */
+  private restIfReleased(focal: Point) {
+    if (!this.animation) this.comeToRest(focal);
+  }
 
   private handleWheel = (event: WheelEvent) => {
     if (!event.ctrlKey && !isZoomed(this.camera)) return;
@@ -207,7 +218,7 @@ export class ViewerGestureEngine {
     this.camera = clampCamera(next, content, viewport);
     this.paint();
     window.clearTimeout(this.wheelTimer);
-    this.wheelTimer = window.setTimeout(() => this.settleCamera(focal), WHEEL_SETTLE_DELAY_MS);
+    this.wheelTimer = window.setTimeout(() => this.comeToRest(focal), WHEEL_SETTLE_DELAY_MS);
   };
 
   private toStagePoint(event: PointerEvent): Point {
@@ -246,7 +257,7 @@ export class ViewerGestureEngine {
   private abandonGesture(gesture: Exclude<Gesture, { kind: 'idle' | 'ignored' }>) {
     this.gesture = { kind: 'idle' };
     if (gesture.kind === 'track') this.animateTrack(0, 0);
-    if (gesture.kind === 'pan' || gesture.kind === 'pinch') this.settleCamera(this.viewportCentre());
+    if (gesture.kind === 'pan' || gesture.kind === 'pinch') this.comeToRest();
   }
 
   private applyMove(pointerId: number, point: Point, time: number) {
@@ -404,18 +415,6 @@ export class ViewerGestureEngine {
     this.animateCameraTo(target);
   }
 
-  private settleCamera(focal: Point) {
-    const { content, viewport } = this.target();
-    const resting = restingCamera(this.camera, focal, content, viewport);
-    if (!isSameCamera(resting, this.camera)) {
-      this.animateCameraTo(resting);
-      return;
-    }
-    this.camera = resting;
-    this.paint();
-    this.notifySettled();
-  }
-
   // Linear in x, y and scale alike: the zoom focal point is a fixed point of both ends, so it stays put throughout.
   private animateCameraTo(target: Camera) {
     const from = this.camera;
@@ -428,7 +427,7 @@ export class ViewerGestureEngine {
     }));
   }
 
-  private animateTrack(target: number, velocityX: number, onEnd: () => void = () => undefined) {
+  private animateTrack(target: number, velocityX: number, onEnd?: () => void) {
     const from = this.trackOffset;
     const distance = target - from;
     const speedTowardsTarget = Math.sign(distance) === Math.sign(velocityX) ? Math.abs(velocityX) : 0;
@@ -448,7 +447,7 @@ export class ViewerGestureEngine {
     return { x: viewport.width / 2, y: viewport.height / 2 };
   }
 
-  private animate(step: AnimationStep, onEnd: () => void = () => this.notifySettled()) {
+  private animate(step: AnimationStep, onEnd: () => void = () => this.comeToRest()) {
     this.stopAnimation();
     this.animation = step;
     this.onAnimationEnd = onEnd;
@@ -481,9 +480,28 @@ export class ViewerGestureEngine {
     this.onAnimationEnd = null;
   }
 
-  /** Tells React the camera is at rest, but never mid-gesture: a settled view triggers detail rendering. */
-  private notifySettled() {
-    if (this.activePointerIds().length === 0) this.publishSettled();
+  /**
+   * Brings the view to rest once no pointer drives it, one step per call; each animation calls it again when it ends.
+   * Only one animation runs at a time, and a grab or a newer animation can cut one short (a pinch started mid-drag
+   * stops the track sliding home, a tap stops a zoom bouncing back), so every end re-checks everything:
+   * the page track goes home, then the camera into bounds, and only then is React told the camera, since a
+   * settled view triggers detail rendering.
+   */
+  private comeToRest(focal: Point = this.viewportCentre()) {
+    if (this.activePointerIds().length > 0) return;
+    if (this.trackOffset !== 0) {
+      this.animateTrack(0, 0);
+      return;
+    }
+    const { content, viewport } = this.target();
+    const resting = restingCamera(this.camera, focal, content, viewport);
+    if (!isSameCamera(resting, this.camera)) {
+      this.animateCameraTo(resting);
+      return;
+    }
+    this.camera = resting;
+    this.paint();
+    this.publishSettled();
   }
 
   private publishSettled() {

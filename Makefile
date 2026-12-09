@@ -1,4 +1,4 @@
-.PHONY: install run docker seed clear clear-deep
+.PHONY: install run docker seed clear clear-deep test
 
 install:
 	npm install
@@ -32,3 +32,9 @@ clear:
 clear-deep:
 	docker compose up -d --wait postgres
 	node --import tsx script/clear-data.ts deep
+
+# Backend (real HTTP + a throwaway musheet_test_<pid> database), frontend logic, simulations and stress, in parallel.
+# Replay a failing property/simulation case with TEST_SEED=<seed>.
+test:
+	docker compose up -d --wait postgres
+	node --import tsx --test --test-timeout=30000 "test/**/*.test.ts"

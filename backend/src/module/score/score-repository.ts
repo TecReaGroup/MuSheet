@@ -47,9 +47,27 @@ function sameIdentity(spaceKey: string, title: string, composer: string) {
   );
 }
 
+function identityKey(spaceKey: string, title: string, composer: string) {
+  // JSON keeps the parts unambiguous whatever they contain (Postgres text cannot hold a NUL separator).
+  return JSON.stringify(['score', spaceKey, title.toLowerCase(), composer.toLowerCase()]);
+}
+
+/**
+ * Serialises, until the transaction ends, everything that checks whether an identity is taken and then claims it.
+ * Without it, simultaneous imports of one piece each saw no score and each created one. An advisory lock rather
+ * than a unique index: existing libraries may already hold such duplicates, which an index would refuse to build.
+ * Keys are locked in sorted order, so two transactions locking several never deadlock.
+ */
+async function lockIdentities(transaction: DbExecutor, keys: string[]) {
+  for (const key of [...new Set(keys)].sort()) {
+    await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  }
+}
+
 /** A PDF whose title and composer match a score in the same space joins it as a new part. */
 export async function importScore(spaceKey: string, request: ScoreImport): Promise<ScoreImportResponse> {
   return db.transaction(async transaction => {
+    await lockIdentities(transaction, [identityKey(spaceKey, request.title, request.composer)]);
     const [existing] = await transaction.select({ id: score.id }).from(score)
       .where(sameIdentity(spaceKey, request.title, request.composer))
       .limit(1);
@@ -82,6 +100,7 @@ export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceK
     .where(and(inArray(score.id, uniqueIds), eq(score.spaceKey, personalSpaceKey)));
   if (sources.length !== uniqueIds.length) throw notFound('Score');
 
+  await lockIdentities(transaction, sources.map(source => identityKey(TEAM_SPACE_KEY, source.title, source.composer)));
   const sourceParts = await transaction.select().from(part)
     .where(inArray(part.scoreId, uniqueIds))
     .orderBy(asc(part.position));
@@ -138,6 +157,7 @@ export async function updateScore(scoreId: string, spaces: VisibleSpaceKeys, pat
     if (!current) throw notFound('Score');
     const title = patch.title ?? current.title;
     const composer = patch.composer ?? current.composer;
+    await lockIdentities(transaction, [identityKey(current.spaceKey, title, composer)]);
     const [twin] = await transaction.select({ id: score.id }).from(score)
       .where(and(sameIdentity(current.spaceKey, title, composer), ne(score.id, scoreId)))
       .limit(1);

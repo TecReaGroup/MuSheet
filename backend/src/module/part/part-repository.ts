@@ -13,9 +13,11 @@ export interface PartSelection {
   pdfSha256: string;
 }
 
-/** Appends a part at the end of the score. */
+/** Appends a part at the end of the score. Run inside a transaction: the score row stays locked until it ends. */
 export async function insertPart(executor: DbExecutor, scoreId: string, selection: PartSelection): Promise<string> {
   await requirePdf(executor, selection.pdfSha256);
+  // Without the lock, simultaneous appends read the same max position and parts end up in no defined order.
+  await executor.select({ id: score.id }).from(score).where(eq(score.id, scoreId)).for('update');
   const [{ nextPosition }] = await executor
     .select({ nextPosition: sql<number>`coalesce(max(${part.position}), -1)::int + 1` })
     .from(part)
