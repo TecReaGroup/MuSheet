@@ -91,8 +91,8 @@ export class ViewerGestureEngine {
   private onAnimationEnd: (() => void) | null = null;
   private frame = 0;
   private lastFrameTime = 0;
-  /** Set while a released page slides in; input waits so the turn always completes. */
-  private isTurning = false;
+  /** Set while a released page slides in: jumps to its end, so a new grab can start the next turn at once. */
+  private finishTurn: (() => void) | null = null;
   private lastTap: { time: number; point: Point } | null = null;
   private singleTapTimer = 0;
   private wheelTimer = 0;
@@ -130,10 +130,11 @@ export class ViewerGestureEngine {
   recentre() {
     this.stopAnimation();
     window.clearTimeout(this.wheelTimer);
-    this.isTurning = false;
+    this.finishTurn = null;
     this.camera = IDENTITY_CAMERA;
     this.trackOffset = 0;
-    if (this.gesture.kind !== 'idle') this.gesture = this.pointers.size > 0 ? { kind: 'ignored' } : { kind: 'idle' };
+    // A press holds no page geometry and may be the grab that just finished the turn, so it carries over.
+    if (this.gesture.kind !== 'idle' && this.gesture.kind !== 'press') this.gesture = this.pointers.size > 0 ? { kind: 'ignored' } : { kind: 'idle' };
     this.paint();
     this.publishSettled();
   }
@@ -145,7 +146,8 @@ export class ViewerGestureEngine {
   }
 
   private handlePointerDown = (event: PointerEvent) => {
-    if (this.isTurning || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    this.finishTurn?.();
     const bounds = this.stage.getBoundingClientRect();
     this.stageOrigin = { x: bounds.left, y: bounds.top };
     this.pointers.set(event.pointerId, this.toStagePoint(event));
@@ -193,7 +195,7 @@ export class ViewerGestureEngine {
   private handleWheel = (event: WheelEvent) => {
     if (!event.ctrlKey && !isZoomed(this.camera)) return;
     event.preventDefault();
-    if (this.isTurning) return;
+    if (this.finishTurn) return;
     this.stopAnimation();
     const { content, viewport } = this.target();
     const bounds = this.stage.getBoundingClientRect();
@@ -363,11 +365,16 @@ export class ViewerGestureEngine {
       this.target().onTurn(direction);
       return;
     }
-    this.isTurning = true;
-    this.animateTrack(towards * turnDistance, velocityX, () => {
-      this.isTurning = false;
+    const target = towards * turnDistance;
+    const finishTurn = () => {
+      this.finishTurn = null;
+      this.stopAnimation();
+      this.trackOffset = target;
+      this.paint();
       this.target().onTurn(direction);
-    });
+    };
+    this.finishTurn = finishTurn;
+    this.animateTrack(target, velocityX, finishTurn);
   }
 
   private handleTap(point: Point, time: number) {

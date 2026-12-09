@@ -1,7 +1,7 @@
 import type { PdfFileView } from '@contract/api';
 import { useState } from 'react';
 import { cn } from '@/shared/lib/class-name';
-import { thumbnailUrl } from '@/shared/lib/pdfjs';
+import { thumbnailUrl } from '@/shared/lib/pdf-file-url';
 import { IconTile } from '@/shared/ui/icon-tile';
 
 interface PartThumbnailProps {

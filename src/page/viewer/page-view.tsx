@@ -1,7 +1,7 @@
 import type { Stroke } from '@contract/api';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { DrawingSurface, type DrawingHandlers } from '@/feature/annotation/drawing-surface';
-import { StrokeCanvas } from '@/feature/annotation/stroke-canvas';
+import { StrokeLayers } from '@/feature/annotation/stroke-canvas';
 import { PdfPage } from '@/feature/pdf-render/pdf-page';
 import { PdfPageRegion } from '@/feature/pdf-render/pdf-page-region';
 import type { LoadedPdf } from '@/feature/pdf-render/pdf-document-cache';
@@ -16,11 +16,6 @@ const NO_STROKES: Stroke[] = [];
 export interface PageDetail {
   region: Rect;
   zoom: number;
-}
-
-interface PaintedDetail {
-  region: Rect;
-  pixelScale: number;
 }
 
 interface PageViewProps {
@@ -40,16 +35,17 @@ interface PageViewProps {
 export function PageView({ pdf, placement, strokes, drawing, detail }: PageViewProps) {
   const { pageNumber, x, y, width, height } = placement;
   const [paintedPage, setPaintedPage] = useState<number | null>(null);
-  const [paintedDetail, setPaintedDetail] = useState<PaintedDetail | null>(null);
   const isBitmapCurrent = paintedPage === pageNumber;
   // Fade in once, with both layers ready; later turns swap in place.
   const isRevealed = paintedPage !== null && strokes !== undefined;
   const visibleStrokes = strokes && isBitmapCurrent ? strokes : NO_STROKES;
   const showsDetail = detail !== undefined && isBitmapCurrent;
-
-  // A fresh detail canvas starts empty, so strokes from an earlier zoom must not show over it.
-  if (!showsDetail && paintedDetail) setPaintedDetail(null);
-  const onDetailPaint = useCallback((region: Rect, pixelScale: number) => setPaintedDetail({ region, pixelScale }), []);
+  const pageRegion = { x: 0, y: 0, width, height };
+  const pagePixelScale = canvasPixelScale(width, height);
+  // The topmost layer a stroke lands on: the stroke in progress is painted to match it.
+  const topLayer = showsDetail
+    ? { region: detail.region, pixelScale: zoomedPixelScale(detail.region.width, detail.region.height, detail.zoom) }
+    : { region: pageRegion, pixelScale: pagePixelScale };
 
   return (
     <div
@@ -60,23 +56,31 @@ export function PageView({ pdf, placement, strokes, drawing, detail }: PageViewP
       style={{ left: x, top: y, width, height }}
     >
       <PdfPage pdf={pdf} pageNumber={pageNumber} width={width} height={height} onPaint={setPaintedPage} />
-      {strokes && (
-        <StrokeCanvas strokes={visibleStrokes} page={{ width, height }} region={{ x: 0, y: 0, width, height }} pixelScale={canvasPixelScale(width, height)} />
-      )}
+      <StrokeLayers strokes={visibleStrokes} page={{ width, height }} region={pageRegion} pixelScale={pagePixelScale} />
       {showsDetail && (
         <PdfPageRegion
           pdf={pdf}
           pageNumber={pageNumber}
           pageWidth={width}
           region={detail.region}
-          pixelScale={zoomedPixelScale(detail.region.width, detail.region.height, detail.zoom)}
-          onPaint={onDetailPaint}
+          pixelScale={topLayer.pixelScale}
         />
       )}
-      {showsDetail && paintedDetail && visibleStrokes.length > 0 && (
-        <StrokeCanvas strokes={visibleStrokes} page={{ width, height }} region={paintedDetail.region} pixelScale={paintedDetail.pixelScale} />
+      {/*
+        Sharp strokes follow the camera at once, not the sharp PDF render: tied to it (rejected), strokes in a newly
+        shown area, and a stroke just drawn there, stayed blurry until the slower PDF render landed.
+      */}
+      {showsDetail && <StrokeLayers strokes={visibleStrokes} page={{ width, height }} region={topLayer.region} pixelScale={topLayer.pixelScale} />}
+      {strokes && drawing && isBitmapCurrent && (
+        <DrawingSurface
+          strokes={strokes}
+          width={width}
+          height={height}
+          inkRegion={topLayer.region}
+          inkPixelScale={topLayer.pixelScale}
+          drawing={drawing}
+        />
       )}
-      {strokes && drawing && isBitmapCurrent && <DrawingSurface strokes={strokes} width={width} height={height} drawing={drawing} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useText } from '../i18n/text';
 import { cn } from '../lib/class-name';
 import { TextInput } from './form-field';
 import { OPTION_PANEL_STYLE, OPTION_ROW_STYLE } from './option-panel-style';
+import { ScrollArea } from './scroll-area';
 
 export interface Suggestion {
   value: string;
@@ -129,34 +130,39 @@ export function SuggestionInput({ value, onChange, suggestions, onPick, selected
         onInteractOutside={event => {
           if (anchorRef.current?.contains(event.target as Node)) event.preventDefault();
         }}
-        className={cn(OPTION_PANEL_STYLE, 'max-h-[min(18rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) origin-(--radix-popover-content-transform-origin)')}
+        className={cn(OPTION_PANEL_STYLE, 'p-0 max-h-[min(18rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) origin-(--radix-popover-content-transform-origin)')}
       >
-        {options.map((option, index) => {
-          const isSelected = option.value.toLowerCase() === selected;
-          return (
-            <div
-              key={option.value}
-              role="option"
-              aria-selected={isSelected}
-              data-index={index}
-              data-highlighted={index === highlight ? '' : undefined}
-              onMouseEnter={() => setHighlight(index)}
-              onMouseDown={event => event.preventDefault()}
-              onClick={event => {
-                // Rendered inside a Field <label>: without this the click re-activates the input and reopens the list.
-                event.preventDefault();
-                choose(option);
-              }}
-              className={OPTION_ROW_STYLE}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{option.value}</span>
-                {option.meta && <span className="block truncate text-caption text-fg-subtle">{option.meta}</span>}
-              </span>
-              {isSelected && <Check className="size-4 shrink-0 text-score" />}
-            </div>
-          );
-        })}
+        {/* Padding sits inside the scroller so rows scroll under the rounded edge. */}
+        <ScrollArea className="max-h-[inherit]">
+          <div className="p-1">
+            {options.map((option, index) => {
+              const isSelected = option.value.toLowerCase() === selected;
+              return (
+                <div
+                  key={option.value}
+                  role="option"
+                  aria-selected={isSelected}
+                  data-index={index}
+                  data-highlighted={index === highlight ? '' : undefined}
+                  onMouseEnter={() => setHighlight(index)}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={event => {
+                    // Rendered inside a Field <label>: without this the click re-activates the input and reopens the list.
+                    event.preventDefault();
+                    choose(option);
+                  }}
+                  className={OPTION_ROW_STYLE}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{option.value}</span>
+                    {option.meta && <span className="block truncate text-caption text-fg-subtle">{option.meta}</span>}
+                  </span>
+                  {isSelected && <Check className="size-4 shrink-0 text-score" />}
+                </div>
+              );
+            })}
+          </div>
+        </ScrollArea>
       </Popover.Content>
     </Popover.Root>
   );

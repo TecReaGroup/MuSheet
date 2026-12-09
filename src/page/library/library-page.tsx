@@ -120,8 +120,8 @@ export function LibraryPage({ space }: { space: Space }) {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Title, tabs and search stay outside the scroller so the wheel only moves the collection. Same 8px gutter as the scroller keeps both columns aligned. */}
-      <div className="thin-scroll shrink-0 overflow-hidden">
+      {/* Title, tabs and search stay outside the scroller so the wheel only moves the collection. */}
+      <div className="shrink-0">
         <PageGutter>
           <PageHeader
             title={<TextFadeSwap swapKey={space}>{text.title[space]}</TextFadeSwap>}

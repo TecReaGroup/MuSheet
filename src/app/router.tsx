@@ -6,7 +6,6 @@ import { LoginPage } from '@/page/login/login-page';
 import { ScoreDetailPage } from '@/page/score-detail/score-detail-page';
 import { SetlistDetailPage } from '@/page/setlist-detail/setlist-detail-page';
 import { SETTING_ROUTE } from '@/page/setting/setting-layout';
-import { ViewerPage } from '@/page/viewer/viewer-page';
 import type { PageHandle } from '@/shared/ui/page-outlet';
 import { AppShell, ScrollPageLayout } from './app-shell';
 import { RootLayout } from './root-layout';
@@ -40,7 +39,8 @@ export const router = createBrowserRouter([
             ],
           },
           SETTING_ROUTE,
-          { path: 'view/:partId', element: <ViewerPage /> },
+          // Lazy: the reader carries pdf.js. The service worker precaches the chunk, so opening it never waits on the network.
+          { path: 'view/:partId', lazy: () => import('@/page/viewer/viewer-page').then(module => ({ Component: module.ViewerPage })) },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },

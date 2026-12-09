@@ -3,7 +3,7 @@ import { sha256 } from '@noble/hashes/sha2';
 import { bytesToHex } from '@noble/hashes/utils';
 import { ApiError, requestJson, uploadBlob } from '@/shared/api/http-client';
 import { log, serializeError } from '@/shared/lib/logger';
-import { openPdfBytes, renderPageToCanvas, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
+import type { PDFDocumentProxy } from '@/shared/lib/pdfjs';
 import { convertImagesToPdf } from './image-to-pdf';
 
 const THUMBNAIL_WIDTH = 360;
@@ -35,13 +35,18 @@ async function findUploadedPdf(hash: string): Promise<PdfFileView | null> {
   }
 }
 
+// Loaded on first import, not at startup: this module is reached from the app root (drop and share targets).
+const loadPdfjs = () => import('@/shared/lib/pdfjs');
+
 async function renderThumbnail(document: PDFDocumentProxy): Promise<Blob | null> {
+  const { renderPageToCanvas } = await loadPdfjs();
   const canvas = await renderPageToCanvas(document, 1, THUMBNAIL_WIDTH);
   // JPEG rather than WebP: Safari cannot encode WebP from a canvas.
   return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', THUMBNAIL_JPEG_QUALITY));
 }
 
 async function inspectPdf(bytes: Uint8Array) {
+  const { openPdfBytes } = await loadPdfjs();
   let document: PDFDocumentProxy;
   try {
     document = await openPdfBytes(bytes);

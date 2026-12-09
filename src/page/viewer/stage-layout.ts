@@ -7,6 +7,17 @@ const STAGE_MARGIN_Y_PX = 24;
 // Gap between neighbouring slots on the page track, seen while a page is dragged.
 const SLOT_GAP_PX = 24;
 
+/**
+ * Rounds to the device pixel grid. A page at a fractional position or size maps its canvases onto the screen
+ * off-grid, and the compositor resamples every layer, softening ink and score edges by up to a device pixel.
+ * Snapped, each canvas pixel lands on exactly one screen pixel at 1×: sharper at no cost. Rejected: rendering
+ * strokes above device resolution, which a downscaling compositor softens again, at 2-4× the memory.
+ */
+function snapToDevicePixel(cssPixels: number, round: (value: number) => number = Math.round) {
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  return round(cssPixels * devicePixelRatio) / devicePixelRatio;
+}
+
 export interface PagePlacement extends Rect {
   pageNumber: number;
 }
@@ -23,17 +34,21 @@ export function layoutSlot(pageSizes: Size[], layout: ViewLayout, firstPage: num
   const area = { width: Math.max(0, stage.width - STAGE_MARGIN_X_PX * 2), height: Math.max(0, stage.height - STAGE_MARGIN_Y_PX * 2) };
   const pageNumbers = layout === 'spread' && firstPage + 1 <= pageSizes.length ? [firstPage, firstPage + 1] : [firstPage];
   const cell = layout === 'spread' ? { width: area.width / 2, height: area.height } : area;
-  const sizes = pageNumbers.map(pageNumber => fitInto(pageSizes[pageNumber - 1]!, cell));
+  // Floored, so a snapped page never outgrows its cell.
+  const sizes = pageNumbers.map(pageNumber => {
+    const fitted = fitInto(pageSizes[pageNumber - 1]!, cell);
+    return { width: snapToDevicePixel(fitted.width, Math.floor), height: snapToDevicePixel(fitted.height, Math.floor) };
+  });
   const totalWidth = sizes.reduce((sum, size) => sum + size.width, 0);
   const maxHeight = Math.max(...sizes.map(size => size.height));
 
-  let x = (stage.width - totalWidth) / 2;
+  let x = snapToDevicePixel((stage.width - totalWidth) / 2);
   const pages = sizes.map((size, index) => {
-    const placement = { pageNumber: pageNumbers[index]!, x, y: (stage.height - size.height) / 2, ...size };
+    const placement = { pageNumber: pageNumbers[index]!, x, y: snapToDevicePixel((stage.height - size.height) / 2), ...size };
     x += size.width;
     return placement;
   });
-  return { pages, bounds: { x: pages[0]!.x, y: (stage.height - maxHeight) / 2, width: totalWidth, height: maxHeight } };
+  return { pages, bounds: { x: pages[0]!.x, y: snapToDevicePixel((stage.height - maxHeight) / 2), width: totalWidth, height: maxHeight } };
 }
 
 /** How far apart neighbouring slots sit on the page track. */

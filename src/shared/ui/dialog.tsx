@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { COMMON_TEXT } from '../i18n/common-text';
 import { useText } from '../i18n/text';
 import { cn } from '../lib/class-name';
+import { ScrollArea } from './scroll-area';
 
 interface DialogProps {
   open: boolean;
@@ -53,9 +54,10 @@ export function Dialog({ open, onOpenChange, title, description, toolbar, childr
             </DialogPrimitive.Close>
           </div>
           {toolbar && <div className="px-6 pb-3 pt-2 sm:px-8">{toolbar}</div>}
-          {/* Right padding is 8px short of the header's: the thin-scroll gutter fills the rest, keeping edges aligned.
-              Without a footer the body is the sheet's last row, so it clears the home indicator itself. */}
-          <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pl-6 pr-4 last:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pl-8 sm:pr-6 sm:last:pb-7">{children}</div>
+          <ScrollArea className="group/body flex min-h-0 flex-1 flex-col">
+            {/* Without a footer the body is the sheet's last row, so it clears the home indicator itself. */}
+            <div className="px-6 py-2 group-last/body:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:group-last/body:pb-7">{children}</div>
+          </ScrollArea>
           {footer && <div className="flex justify-end gap-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 sm:pb-7">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

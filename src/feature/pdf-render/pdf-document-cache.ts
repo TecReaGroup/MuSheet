@@ -1,5 +1,6 @@
 import { log, serializeError } from '@/shared/lib/logger';
-import { openPdfBytes, openPdfUrl, pdfFileUrl, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
+import { pdfFileUrl } from '@/shared/lib/pdf-file-url';
+import { openPdfBytes, openPdfUrl, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
 import { cachePdf, readCachedPdf } from './pdf-file-store';
 
 const MAX_OPEN_DOCUMENTS = 3;

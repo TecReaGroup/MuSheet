@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { flushSync } from 'react-dom';
 import type { Rect } from '@/shared/lib/geometry';
 import { log, serializeError } from '@/shared/lib/logger';
 import { renderPageRegion } from '@/shared/lib/pdfjs';
@@ -13,15 +12,13 @@ interface PdfPageRegionProps {
   /** The part of the page to render, in page CSS pixels. */
   region: Rect;
   pixelScale: number;
-  /** Called synchronously once a render lands, so overlays can switch to the same region in the same frame. */
-  onPaint: (region: Rect, pixelScale: number) => void;
 }
 
 /**
  * A sharp, opaque render of part of a page, stacked over the page's fit-to-screen bitmap while zoomed in.
  * The previous render stays in place until the next one is ready, so settling a pan never flashes blurry.
  */
-export function PdfPageRegion({ pdf, pageNumber, pageWidth, region, pixelScale, onPaint }: PdfPageRegionProps) {
+export function PdfPageRegion({ pdf, pageNumber, pageWidth, region, pixelScale }: PdfPageRegionProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { x, y, width, height } = region;
 
@@ -38,13 +35,12 @@ export function PdfPageRegion({ pdf, pageNumber, pageWidth, region, pixelScale, 
         rendered.height = 0;
         // Position moves with the pixels, never ahead of them.
         Object.assign(canvas.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
-        flushSync(() => onPaint({ x, y, width, height }, pixelScale));
       })
       .catch(error => {
         if (!abort.signal.aborted) log('error', 'PdfRender', 'Rendering page detail failed', { pageNumber, ...serializeError(error) });
       });
     return () => abort.abort();
-  }, [pdf, pageNumber, pageWidth, x, y, width, height, pixelScale, onPaint]);
+  }, [pdf, pageNumber, pageWidth, x, y, width, height, pixelScale]);
 
   return <canvas ref={canvasRef} className="pointer-events-none absolute left-0 top-0 size-0" />;
 }

@@ -2,6 +2,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/class-name';
+import { ScrollArea } from './scroll-area';
 
 export const Menu = DropdownMenu.Root;
 export const MenuTrigger = DropdownMenu.Trigger;
@@ -53,10 +54,15 @@ export function MenuSubTrigger({ icon, children, className }: { icon?: ReactNode
   );
 }
 
-export function MenuSubContent({ className, ...props }: ComponentProps<typeof DropdownMenu.SubContent>) {
+export function MenuSubContent({ className, children, ...props }: ComponentProps<typeof DropdownMenu.SubContent>) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.SubContent sideOffset={4} collisionPadding={12} className={cn(PANEL_STYLE, 'thin-scroll max-h-72 overflow-y-auto overscroll-contain', className)} {...props} />
+      {/* The panel's padding moves inside the scroller so items scroll under the rounded edge rather than being cut by it. */}
+      <DropdownMenu.SubContent sideOffset={4} collisionPadding={12} className={cn(PANEL_STYLE, 'p-0', className)} {...props}>
+        <ScrollArea className="max-h-72">
+          <div className="p-1">{children}</div>
+        </ScrollArea>
+      </DropdownMenu.SubContent>
     </DropdownMenu.Portal>
   );
 }

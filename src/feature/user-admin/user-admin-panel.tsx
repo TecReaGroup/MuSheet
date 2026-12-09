@@ -10,6 +10,7 @@ import { confirmDeletion } from '@/shared/ui/confirm-dialog';
 import { Dialog } from '@/shared/ui/dialog';
 import { Field, TextInput } from '@/shared/ui/form-field';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/shared/ui/menu';
+import { ScrollArea } from '@/shared/ui/scroll-area';
 import { Skeleton, SkeletonRegion, skeletonKeys } from '@/shared/ui/skeleton';
 import { deleteUser, hideUserFromList, refreshUserList, useCreateUser, useResetUserPassword, useUserList } from './user-admin-api';
 import { USER_ADMIN_TEXT } from './user-admin-text';
@@ -160,18 +161,17 @@ export function UserAdminPanel() {
           {text.newUser}
         </Button>
       </div>
-      <div
-        className="thin-scroll divide-y divide-border overflow-y-auto overscroll-contain rounded-panel border border-border bg-surface"
-        style={{ maxHeight: USER_LIST_MAX_HEIGHT }}
-      >
-        {users.isPending && (
-          <SkeletonRegion className="divide-y divide-border">
-            {skeletonKeys(USER_ROW_SKELETON_COUNT).map(key => <UserRowSkeleton key={key} />)}
-          </SkeletonRegion>
-        )}
-        {users.data?.length === 0 && <p className="px-4 py-6 text-center text-subhead text-fg-quiet">{text.noUsers}</p>}
-        {users.data?.map(user => <UserRow key={user.id} user={user} onResetPassword={() => setResetting(user)} />)}
-      </div>
+      <ScrollArea className="rounded-panel border border-border bg-surface" style={{ maxHeight: USER_LIST_MAX_HEIGHT }}>
+        <div className="divide-y divide-border">
+          {users.isPending && (
+            <SkeletonRegion className="divide-y divide-border">
+              {skeletonKeys(USER_ROW_SKELETON_COUNT).map(key => <UserRowSkeleton key={key} />)}
+            </SkeletonRegion>
+          )}
+          {users.data?.length === 0 && <p className="px-4 py-6 text-center text-subhead text-fg-quiet">{text.noUsers}</p>}
+          {users.data?.map(user => <UserRow key={user.id} user={user} onResetPassword={() => setResetting(user)} />)}
+        </div>
+      </ScrollArea>
       <CreateUserDialog open={isCreating} onOpenChange={setIsCreating} />
       <ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />
     </section>

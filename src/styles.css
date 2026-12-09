@@ -320,10 +320,6 @@
 }
 
 @layer base {
-  :where(.thin-scroll) > * {
-    color: var(--fg);
-  }
-
   html,
   body,
   #root {
@@ -430,55 +426,6 @@
   background-repeat: no-repeat;
   background-attachment: fixed;
   animation: var(--animate-shimmer);
-}
-
-/*
- * Slim neutral scrollbar (content area, dropdown panels): faint at rest, firmer on hover, darker while
- * scrolling (`data-scrolling`, see useScrollActivity). No arrow buttons; the track is inset 8px at both ends
- * so the thumb never runs into rounded corners. The thumb paints with currentColor so the colour can
- * transition; direct children reset `color` (base layer above) so text never inherits it.
- */
-@utility thin-scroll {
-  scrollbar-gutter: stable;
-  color: var(--border);
-  transition: color 0.5s ease;
-  &:hover {
-    color: var(--fg-faint);
-  }
-  &[data-scrolling] {
-    color: var(--fg-subtle);
-    transition-duration: 0.12s;
-  }
-  &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  &::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-  &::-webkit-scrollbar-track,
-  &::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-track {
-    margin: 8px;
-  }
-  &::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-    box-shadow: inset 0 0 0 8px;
-  }
-}
-
-/* Firefox has no ::-webkit-scrollbar; fall back to the standard properties there. */
-@supports not selector(::-webkit-scrollbar) {
-  .thin-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--fg-faint) transparent;
-  }
 }
 
 @utility scrollbar-none {

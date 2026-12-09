@@ -48,10 +48,10 @@ export function ViewerTopBar({ score, part, visible, isSpreadAvailable, backFall
         <div className="flex min-w-0 justify-center">
           <Menu>
             <MenuTrigger asChild>
-              <button type="button" className="min-w-0 max-w-full rounded-card px-3 py-1 text-center hover:bg-muted">
+              <button type="button" className="group min-w-0 max-w-full rounded-card px-3 py-1 text-center hover:bg-muted">
                 <span className="flex items-center justify-center gap-1">
                   <span className="truncate text-body font-semibold">{score.title}</span>
-                  {score.parts.length > 1 && <ChevronDown className="size-4 shrink-0 text-fg-subtle" />}
+                  {score.parts.length > 1 && <ChevronDown className="size-4 shrink-0 text-fg-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />}
                 </span>
                 <span className="block truncate text-caption text-fg-muted">
                   {[score.composer, part.name, setlistName].filter(Boolean).join(' · ')}

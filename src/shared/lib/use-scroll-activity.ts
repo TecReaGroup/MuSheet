@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from 'react';
 const SCROLL_IDLE_MS = 700;
 
 /**
- * Sets `data-scrolling` on the element while it scrolls, for the `thin-scroll` highlight.
+ * Sets `data-scrolling` on the element while it scrolls, for the scrollbar highlight.
  * Writes the attribute directly: React state here would re-render the whole subtree on every gesture.
  */
 export function useScrollActivity(ref: RefObject<HTMLElement | null>) {

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useLocation } from 'react-router';
-import { cn } from '../lib/class-name';
-import { useScrollActivity } from '../lib/use-scroll-activity';
+import { ScrollArea } from './scroll-area';
 
 // Module-level so offsets survive the container remounting with each page.
 const OFFSET_BY_HISTORY_ENTRY = new Map<string, number>();
@@ -35,15 +34,14 @@ interface ScrollContentProps {
 
 /**
  * The page's scroll container; give it a bounded height (an `h-app overflow-hidden` frame).
- * The document itself never scrolls, so every page gets the same thin scrollbar.
+ * The document itself never scrolls, so every page gets the same overlay scrollbar.
  */
 export function ScrollContent({ className, children }: ScrollContentProps) {
-  const ref = useRef<HTMLElement>(null);
-  useScrollActivity(ref);
+  const ref = useRef<HTMLDivElement>(null);
   useScrollRestoration(ref);
   return (
-    <main ref={ref} className={cn('thin-scroll h-full overflow-y-auto overflow-x-clip overscroll-contain', className)}>
-      {children}
-    </main>
+    <ScrollArea className="h-full" viewportRef={ref}>
+      <main className={className}>{children}</main>
+    </ScrollArea>
   );
 }

@@ -35,10 +35,15 @@ export const useAnnotationToolStore = create<AnnotationToolState>()(persist(
     highlighterColor: HIGHLIGHTER_COLORS[0],
     widthLevel: 1,
     eraserLevel: 1,
-    fingerDraws: false,
+    fingerDraws: true,
     update: patch => set(patch),
   }),
-  { name: LOCAL_STORAGE_KEY.annotationTool, version: 1 },
+  {
+    name: LOCAL_STORAGE_KEY.annotationTool,
+    version: 2,
+    // v2 turned finger drawing on by default; devices that saved the old default get it once, then keep their choice.
+    migrate: (persisted, version) => (version < 2 ? { ...(persisted as AnnotationToolState), fingerDraws: true } : persisted) as AnnotationToolState,
+  },
 ));
 
 export function strokeStyleFor(tool: AnnotationTool, state: Pick<AnnotationToolState, 'penColor' | 'highlighterColor' | 'widthLevel'>) {

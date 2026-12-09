@@ -55,7 +55,7 @@ function BottomNav() {
   const [activeIndex, selectIndex] = useActiveNavIndex(NAV_ITEMS);
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-lg desktop:hidden">
-      <div className="relative flex">
+      <div className="relative flex h-(--bottom-nav-height)">
         <NavRowIndicator index={activeIndex} count={NAV_ITEMS.length} className="mt-2 h-8 w-14 rounded-full bg-score-soft" />
         {NAV_ITEMS.map(({ key, to, icon: Icon, end }, index) => {
           const isActive = index === activeIndex;
@@ -109,10 +109,11 @@ export function ScrollPageLayout() {
 export function AppShell() {
   return (
     // The frame never scrolls; each page places its own ScrollContent and pads its end by `--shell-bottom-inset` to clear the bottom nav.
-    <div className="h-app overflow-hidden">
+    // Content scrolls on under the translucent nav, but the scrollbar stops at the nav's top edge (+1px for its border).
+    <div className="h-app overflow-hidden [--bottom-nav-height:4.25rem]">
       <NavTabListWarmer />
       <SidebarNav />
-      <div className="h-full [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] desktop:ml-64 desktop:[--shell-bottom-inset:3rem]">
+      <div className="h-full [--scrollbar-bottom-inset:calc(var(--bottom-nav-height)+1px+env(safe-area-inset-bottom))] [--shell-bottom-inset:calc(6rem+env(safe-area-inset-bottom))] desktop:ml-64 desktop:[--scrollbar-bottom-inset:0px] desktop:[--shell-bottom-inset:3rem]">
         <PageOutlet className="h-full" />
       </div>
       <BottomNav />

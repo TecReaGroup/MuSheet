@@ -17,14 +17,6 @@ const DOCUMENT_OPTIONS = {
   wasmUrl: `${PDFJS_ASSET_BASE}wasm/`,
 };
 
-export function pdfFileUrl(sha256: string) {
-  return `/file/pdf/${sha256}.pdf`;
-}
-
-export function thumbnailUrl(sha256: string) {
-  return `/file/thumbnail/${sha256}.jpg`;
-}
-
 export function openPdfUrl(url: string): Promise<PDFDocumentProxy> {
   return getDocument({ url, ...DOCUMENT_OPTIONS }).promise;
 }

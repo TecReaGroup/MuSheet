@@ -1,13 +1,12 @@
-import { MAX_POINTS_PER_STROKE, type Stroke } from '@contract/api';
-import { useEffect, useRef, type PointerEvent } from 'react';
-import { canvasPixelScale } from '@/shared/lib/canvas-pixel-scale';
+import type { Stroke } from '@contract/api';
+import { useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { cn } from '@/shared/lib/class-name';
+import type { Rect } from '@/shared/lib/geometry';
 import { ERASER_RADII_PX, strokeStyleFor, useAnnotationToolStore } from './annotation-tool-store';
 import { claimDrawingPointer } from './drawing-pointer-arbiter';
-import { PAGE_BLEND_STYLE } from './stroke-canvas';
-import { findStrokeAt, paintStrokes } from './stroke-render';
-
-type Point = Stroke['points'][number];
+import { INK_BLEND_STYLE } from './stroke-canvas';
+import { findStrokeAt, releaseLiveCanvas, repaintLiveStroke } from './stroke-render';
+import { StrokeSampler } from './stroke-sampler';
 
 export interface DrawingHandlers {
   onStroke: (stroke: Stroke) => void;
@@ -19,45 +18,74 @@ interface DrawingSurfaceProps {
   strokes: Stroke[];
   width: number;
   height: number;
+  /**
+   * Where and how sharp to paint the stroke in progress: the same region and pixel scale as the topmost committed
+   * stroke layer (the zoomed-in detail, or the whole page), so a stroke looks the same while drawn and once lifted.
+   */
+  inkRegion: Rect;
+  inkPixelScale: number;
   drawing: DrawingHandlers;
+}
+
+/*
+ * Predicted pointer events (getPredictedEvents) are not drawn. Rejected: they swung with every frame, so the tip
+ * twitched, and being dropped on release they made the end of a stroke vanish.
+ */
+
+// Pencil touches the system may claim: a quick second stroke reads as a double-tap, a still pen as press-and-hold
+// (loupe, selection), writing as Scribble. Each claim cancels the pointer mid-stroke and the line breaks.
+// `touch-action: none` does not stop these for a stylus on iPadOS; cancelling its touch events does (as tldraw does).
+const STYLUS_TOUCH_EVENTS = ['touchstart', 'touchmove', 'touchend'] as const;
+
+// WebKit-only, so absent from TypeScript's DOM types.
+type WebKitTouch = Touch & { touchType?: 'direct' | 'stylus' };
+
+function keepStylusFromSystem(event: TouchEvent) {
+  // Fingers are left alone: they still pinch and pan the viewer.
+  const hasStylus = Array.from(event.changedTouches as ArrayLike<WebKitTouch>).some(touch => touch.touchType === 'stylus');
+  if (event.cancelable && hasStylus) event.preventDefault();
 }
 
 interface ActiveStroke {
   pointerId: number;
-  points: Point[];
   /** Captured once per stroke: reading layout on every sample would force a reflow at stylus rate. */
   bounds: DOMRect;
-  /** Where the browser expects the pointer to go next; drawn live only, never saved, to hide about a frame of lag. */
-  predicted: Point[];
-}
-
-const NO_PRESSURE = 0.5;
-
-// Bounds come from getBoundingClientRect, which includes the viewer's zoom transform, so points stay page-relative at any zoom.
-function toPoint(event: { clientX: number; clientY: number; pointerType: string; pressure: number }, bounds: DOMRect): Point {
-  const pressure = event.pointerType === 'pen' ? event.pressure : NO_PRESSURE;
-  return [(event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height, pressure];
+  sampler: StrokeSampler;
 }
 
 /**
  * Takes pen, mouse and (when enabled) finger input over one page and shows the stroke in progress.
  * Pointers it does not claim are left to the viewer's zoom and pan gestures.
  */
-export function DrawingSurface({ strokes, width, height, drawing }: DrawingSurfaceProps) {
+export function DrawingSurface({ strokes, width, height, inkRegion, inkPixelScale, drawing }: DrawingSurfaceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  // The ink in progress blends as the layer it will land on does.
+  const liveTool = useAnnotationToolStore(state => state.tool);
   const active = useRef<ActiveStroke | null>(null);
   const liveFrame = useRef(0);
+  const liveInk = useRef<Rect | null>(null);
   const strokesRef = useRef(strokes);
   strokesRef.current = strokes;
-  const pixelScale = canvasPixelScale(width, height);
   const page = { width, height };
-  const fullPage = { x: 0, y: 0, width, height };
 
   useEffect(() => () => cancelAnimationFrame(liveFrame.current), []);
 
-  const eraseAt = ([x, y]: Point) => {
+  // Native listeners: React registers touch listeners as passive, where preventDefault is ignored.
+  useEffect(() => {
+    const surface = surfaceRef.current!;
+    for (const type of STYLUS_TOUCH_EVENTS) surface.addEventListener(type, keepStylusFromSystem, { passive: false });
+    return () => {
+      for (const type of STYLUS_TOUCH_EVENTS) surface.removeEventListener(type, keepStylusFromSystem);
+    };
+  }, []);
+
+  const eraseAt = (sample: { clientX: number; clientY: number }, bounds: DOMRect) => {
     const radius = ERASER_RADII_PX[useAnnotationToolStore.getState().eraserLevel];
-    const index = findStrokeAt(strokesRef.current, x * width, y * height, radius, width, height);
+    // Bounds include the viewer's zoom; the eraser works in page CSS pixels.
+    const x = ((sample.clientX - bounds.left) / bounds.width) * width;
+    const y = ((sample.clientY - bounds.top) / bounds.height) * height;
+    const index = findStrokeAt(strokesRef.current, x, y, radius, width, height);
     if (index < 0) return;
     // Later samples in the same event must not hit the index React has not re-rendered away yet.
     strokesRef.current = strokesRef.current.filter((_, strokeIndex) => strokeIndex !== index);
@@ -67,8 +95,15 @@ export function DrawingSurface({ strokes, width, height, drawing }: DrawingSurfa
   const clearLive = () => {
     cancelAnimationFrame(liveFrame.current);
     liveFrame.current = 0;
-    if (canvasRef.current) paintStrokes(canvasRef.current, [], page, fullPage, pixelScale);
+    liveInk.current = null;
+    if (canvasRef.current) releaseLiveCanvas(canvasRef.current);
   };
+
+  // A lifted stroke stays on this canvas until the committed layer below has painted it, in the same frame:
+  // clearing it on release left a frame with the stroke on neither layer, read as a flicker.
+  useLayoutEffect(() => {
+    if (!active.current) clearLive();
+  }, [strokes]);
 
   // One repaint per display frame, however many pointer events arrived in it.
   const scheduleLivePaint = () => {
@@ -78,18 +113,23 @@ export function DrawingSurface({ strokes, width, height, drawing }: DrawingSurfa
       const stroke = active.current;
       const { tool, ...style } = useAnnotationToolStore.getState();
       if (!stroke || !canvasRef.current || tool === 'eraser') return;
-      const points = [...stroke.points, ...stroke.predicted];
-      paintStrokes(canvasRef.current, [{ tool, points, ...strokeStyleFor(tool, style) }], page, fullPage, pixelScale);
+      const points = stroke.sampler.livePoints();
+      liveInk.current = repaintLiveStroke(canvasRef.current, { tool, points, ...strokeStyleFor(tool, style) }, liveInk.current, page, inkRegion, inkPixelScale);
     });
   };
 
   const finishStroke = () => {
     const stroke = active.current;
     active.current = null;
-    clearLive();
+    cancelAnimationFrame(liveFrame.current);
+    liveFrame.current = 0;
     const { tool, ...style } = useAnnotationToolStore.getState();
-    if (!stroke || tool === 'eraser' || stroke.points.length === 0) return;
-    drawing.onStroke({ tool, points: stroke.points, ...strokeStyleFor(tool, style) });
+    const points = stroke?.sampler.finish() ?? [];
+    if (tool === 'eraser' || points.length === 0) {
+      clearLive();
+      return;
+    }
+    drawing.onStroke({ tool, points, ...strokeStyleFor(tool, style) });
   };
 
   const abandonStroke = () => {
@@ -97,18 +137,22 @@ export function DrawingSurface({ strokes, width, height, drawing }: DrawingSurfa
     clearLive();
   };
 
-  const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (active.current || !claimDrawingPointer(event.nativeEvent, abandonStroke)) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     const bounds = event.currentTarget.getBoundingClientRect();
-    const point = toPoint(event, bounds);
-    active.current = { pointerId: event.pointerId, points: [point], bounds, predicted: [] };
-    if (useAnnotationToolStore.getState().tool === 'eraser') eraseAt(point);
-    else scheduleLivePaint();
+    const sampler = new StrokeSampler(bounds);
+    active.current = { pointerId: event.pointerId, bounds, sampler };
+    if (useAnnotationToolStore.getState().tool === 'eraser') {
+      eraseAt(event, bounds);
+      return;
+    }
+    sampler.add(event.nativeEvent);
+    scheduleLivePaint();
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const stroke = active.current;
     if (!stroke || stroke.pointerId !== event.pointerId) return;
     event.stopPropagation();
@@ -116,30 +160,36 @@ export function DrawingSurface({ strokes, width, height, drawing }: DrawingSurfa
     const samples = event.nativeEvent.getCoalescedEvents?.() ?? [event.nativeEvent];
     const isErasing = useAnnotationToolStore.getState().tool === 'eraser';
     for (const sample of samples) {
-      const point = toPoint(sample, stroke.bounds);
-      if (isErasing) eraseAt(point);
-      else if (stroke.points.length < MAX_POINTS_PER_STROKE) stroke.points.push(point);
+      if (isErasing) eraseAt(sample, stroke.bounds);
+      else stroke.sampler.add(sample);
     }
-    if (isErasing) return;
-    stroke.predicted = (event.nativeEvent.getPredictedEvents?.() ?? []).map(sample => toPoint(sample, stroke.bounds));
-    scheduleLivePaint();
+    if (!isErasing) scheduleLivePaint();
   };
 
-  const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (active.current?.pointerId !== event.pointerId) return;
     event.stopPropagation();
     finishStroke();
   };
 
+  // Input covers the whole page; the ink canvas covers only `inkRegion`, which while zoomed is just what is on screen.
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={surfaceRef}
       style={{ width, height }}
-      className={cn('absolute inset-0 cursor-crosshair touch-none', PAGE_BLEND_STYLE)}
+      className="absolute inset-0 cursor-crosshair touch-none select-none [-webkit-touch-callout:none]"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-    />
+      // Last resort when up and cancel never arrive: a stroke left open would make the surface ignore the next one.
+      onLostPointerCapture={onPointerUp}
+    >
+      <canvas
+        ref={canvasRef}
+        style={{ left: inkRegion.x, top: inkRegion.y, width: inkRegion.width, height: inkRegion.height }}
+        className={cn('pointer-events-none absolute', liveTool !== 'eraser' && INK_BLEND_STYLE[liveTool])}
+      />
+    </div>
   );
 }
