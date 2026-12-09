@@ -1,6 +1,8 @@
 import { startTestServer, TEST_ROOT, type TestServer } from '../support/test-server';
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { appConfig } from '../../backend/src/config/app-config';
+import { issueSessionToken } from '../../backend/src/module/auth/session-token';
 import { ApiSession, createMember, importScore, login, loginRoot, MEMBER_PASSWORD } from '../support/api-session';
 
 let server: TestServer;
@@ -128,5 +130,39 @@ describe('accounts', () => {
     assert.equal((await root.send('PUT', `/api/user/${id}/password`, { password: 'reset-password' })).status, 204);
     assert.equal((await session.send('GET', '/api/auth/session')).status, 401);
     await login(server.baseUrl, account, 'reset-password');
+  });
+});
+
+describe('session lifetime', () => {
+  /** A root session whose token was issued `ageMs` ago, as if the device had kept it that long. */
+  async function rootSessionIssuedAgo(ageMs: number) {
+    const root = await loginRoot(server.baseUrl);
+    const [userId, epoch] = decodeURIComponent(root.cookie!).split('.');
+    const token = issueSessionToken({ userId: userId!, epoch: Number(epoch) }, Date.now() - ageMs);
+    return new ApiSession(server.baseUrl, encodeURIComponent(token));
+  }
+
+  function expiresAtOf(session: ApiSession) {
+    return Number(decodeURIComponent(session.cookie!).split('.')[2]);
+  }
+
+  test('an expired session is rejected', async () => {
+    const stale = await rootSessionIssuedAgo(appConfig.sessionTtlMs + 1000);
+    assert.equal((await stale.send('GET', '/api/auth/session')).status, 401);
+  });
+
+  test('a session past half its lifetime is renewed on use', async () => {
+    const aging = await rootSessionIssuedAgo(appConfig.sessionTtlMs * 0.6);
+    const expiresBefore = expiresAtOf(aging);
+    const reply = await aging.send('GET', '/api/auth/session');
+    assert.equal(reply.status, 200);
+    assert.ok(expiresAtOf(aging) > expiresBefore + appConfig.sessionTtlMs / 2, 'the renewed cookie should run a full lifetime from now');
+  });
+
+  test('a fresh session is not reissued on every request', async () => {
+    const fresh = await rootSessionIssuedAgo(appConfig.sessionTtlMs * 0.1);
+    const reply = await fresh.send('GET', '/api/auth/session');
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.headers.getSetCookie(), []);
   });
 });

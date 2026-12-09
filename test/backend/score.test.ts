@@ -28,6 +28,15 @@ function storedPdfPath(sha256: string) {
   return join(TEST_DATA_DIR, 'pdf', `${sha256}.pdf`);
 }
 
+function storedThumbnailPath(sha256: string) {
+  return join(TEST_DATA_DIR, 'thumbnail', `${sha256}.jpg`);
+}
+
+/** Only the signature is checked server-side, so a JPEG header padded to `size` stands in for an image. */
+function jpegBytes(size: number) {
+  return Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4)]);
+}
+
 async function leftoverUploads() {
   return (await readdir(PROJECT_TEMP_DIR)).filter(name => name.startsWith('upload-'));
 }
@@ -62,6 +71,46 @@ describe('PDF upload', () => {
     } finally {
       connection.close();
     }
+  });
+
+  test('a JPEG thumbnail is stored and flagged on its PDF', async () => {
+    const pdf = samplePdf();
+    await uploadPdf(root, pdf);
+    const reply = await root.send('PUT', `/api/pdf/${pdf.sha256}/thumbnail`, jpegBytes(1024), 'image/jpeg');
+    assert.equal(reply.status, 204);
+    assert.equal(existsSync(storedThumbnailPath(pdf.sha256)), true);
+    assert.equal((await root.send('GET', `/api/pdf/${pdf.sha256}`)).body.hasThumbnail, true);
+  });
+
+  test('a thumbnail that is not a JPEG is refused', async () => {
+    const pdf = samplePdf();
+    await uploadPdf(root, pdf);
+    const reply = await root.send('PUT', `/api/pdf/${pdf.sha256}/thumbnail`, Buffer.from('\x89PNG\r\n\x1a\n'), 'image/png');
+    assert.equal(reply.status, 415);
+    assert.equal(existsSync(storedThumbnailPath(pdf.sha256)), false);
+    assert.equal((await root.send('GET', `/api/pdf/${pdf.sha256}`)).body.hasThumbnail, false);
+  });
+
+  test('a thumbnail for a PDF that was never uploaded is a 404', async () => {
+    const sha256 = 'b'.repeat(64);
+    const reply = await root.send('PUT', `/api/pdf/${sha256}/thumbnail`, jpegBytes(1024), 'image/jpeg');
+    assert.equal(reply.status, 404);
+    assert.equal(existsSync(storedThumbnailPath(sha256)), false);
+  });
+
+  test('an oversize thumbnail is rejected and the connection keeps working', async () => {
+    const pdf = samplePdf();
+    await uploadPdf(root, pdf);
+    const connection = new RawConnection(server.baseUrl, root.cookie!);
+    try {
+      const rejected = await connection.send('PUT', `/api/pdf/${pdf.sha256}/thumbnail`, FOLLOW_UP_TIMEOUT_MS, jpegBytes(3 * 1024 * 1024), 'image/jpeg');
+      assert.equal(rejected.status, 413);
+      const followUp = await connection.send('GET', '/api/score', FOLLOW_UP_TIMEOUT_MS);
+      assert.equal(followUp.status, 200, `request after the 413 on the same connection: ${followUp.failure}`);
+    } finally {
+      connection.close();
+    }
+    assert.equal(existsSync(storedThumbnailPath(pdf.sha256)), false);
   });
 
   test('rejected uploads leave no temp files behind', async () => {

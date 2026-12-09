@@ -47,16 +47,21 @@ window.addEventListener('pointercancel', forgetPointer, { capture: true });
  * another touch arrives; then `onRevoke` runs and the surface must drop the stroke.
  */
 export function claimDrawingPointer(event: PointerEvent, onRevoke: () => void): boolean {
+  const isFingerFree = useAnnotationToolStore.getState().fingerDraws && !isMultiTouch && !isPenDrawing();
   const isGranted = event.pointerType === 'pen'
-    || (event.pointerType === 'touch' ? useAnnotationToolStore.getState().fingerDraws && !isMultiTouch : event.button === 0);
+    || (event.pointerType === 'touch' ? isFingerFree : event.button === 0);
   if (!isGranted) return false;
   drawingPointers.set(event.pointerId, event.pointerType);
   if (event.pointerType === 'touch') fingerStroke = { pointerId: event.pointerId, revoke: onRevoke };
   return true;
 }
 
+function isPenDrawing() {
+  return [...drawingPointers.values()].includes('pen');
+}
+
 /** Whether the pointer belongs to drawing (its own stroke, or a palm under a writing pen), not to zoom and pan. */
 export function isPointerReservedForDrawing(pointerId: number) {
   if (drawingPointers.has(pointerId)) return true;
-  return touchesDown.has(pointerId) && [...drawingPointers.values()].includes('pen');
+  return touchesDown.has(pointerId) && isPenDrawing();
 }

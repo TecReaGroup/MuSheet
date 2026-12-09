@@ -13,6 +13,11 @@ class MemoryStorage implements Storage {
 
 const globals = globalThis as Record<string, unknown>;
 globals.window ??= globalThis;
+// Node's globalThis is no EventTarget; modules that listen on window at import time need these.
+const windowEvents = new EventTarget();
+globals.addEventListener ??= windowEvents.addEventListener.bind(windowEvents);
+globals.removeEventListener ??= windowEvents.removeEventListener.bind(windowEvents);
+globals.dispatchEvent ??= windowEvents.dispatchEvent.bind(windowEvents);
 globals.localStorage = new MemoryStorage();
 globals.devicePixelRatio = 1;
 globals.__APP_VERSION__ = 'test';
