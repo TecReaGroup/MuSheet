@@ -1,4 +1,4 @@
-.PHONY: install run docker seed clear clear-deep test
+.PHONY: install run docker package package-secret seed clear clear-deep test
 
 install:
 	npm install
@@ -12,6 +12,17 @@ run:
 
 docker:
 	docker compose up -d --build
+
+# Android app (TWA) for the site at APP_HOST in .env, written to release/.
+# Needs JAVA_HOME (JDK 17) and ANDROID_HOME (Android SDK) set in the shell.
+package:
+	node --import tsx script/package-android.ts
+
+# Creates the signing key on first run (never replaces it), writes public/.well-known/assetlinks.json
+# and prints the key for the ANDROID_KEYSTORE GitHub secret. Rerun after changing android.package_id.
+# Needs only OpenSSL (bundled with Git Bash). Back up android/signing/: updates must keep the same key.
+package-secret:
+	node --import tsx script/package-secret.ts
 
 
 

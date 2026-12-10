@@ -13,3 +13,7 @@ level = "info"
 [auth]
 # How long a login stays valid. The admin account itself is set in .env (account / password).
 session_days = 30
+
+[android]
+# Application id of the Android app. Changing it after release publishes a separate app.
+package_id = "com.musheet.app"

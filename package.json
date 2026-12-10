@@ -43,6 +43,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@bubblewrap/core": "^1.28.1",
     "@tailwindcss/vite": "^4.1.14",
     "@types/node": "^22.18.10",
     "@types/react": "^19.2.2",

@@ -15,7 +15,12 @@ log/*
 temp/*
 !temp/.gitkeep
 
+# Android packaging output
+release/
+
 # Secrets
+# Android signing key: keep a backup, losing it blocks every app update.
+android/signing/
 .env
 .env.*
 !.env.example
