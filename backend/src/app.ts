@@ -72,7 +72,7 @@ export async function buildApp() {
     await app.register(fastifyStatic, {
       root: projectPath.dist,
       prefix: '/',
-      index: false,
+      index: 'index.html',
       setHeaders: (response, filePath) => {
         const isHashedAsset = filePath.includes(`${sep}assets${sep}`);
         response.setHeader('Cache-Control', isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
