@@ -12,6 +12,7 @@ import {
   type Log,
 } from '@bubblewrap/core';
 import { BUILD_TOOLS_VERSION } from '@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools';
+import type { WebManifestJson } from '@bubblewrap/core/dist/lib/types/WebManifest';
 import { z } from 'zod';
 import { projectPath } from '../backend/src/config/project-path';
 import { log, serializeError } from '../backend/src/infrastructure/logger';
@@ -77,7 +78,7 @@ async function fetchTwaManifest(host: string) {
   const webManifestUrl = `https://${host}/manifest.webmanifest`;
   const response = await fetch(webManifestUrl);
   if (!response.ok) throw new Error(`Cannot fetch ${webManifestUrl}: HTTP ${response.status}`);
-  return TwaManifest.fromWebManifestJson(new URL(webManifestUrl), await response.json());
+  return TwaManifest.fromWebManifestJson(new URL(webManifestUrl), (await response.json()) as WebManifestJson);
 }
 
 async function packageAndroid() {
