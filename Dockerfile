@@ -23,9 +23,7 @@ COPY --from=builder /app/dist ./dist
 COPY backend ./backend
 COPY contract ./contract
 COPY config ./config
-RUN mkdir -p backend/data log temp && chown -R node:node backend/data log temp
-
-USER node
+RUN mkdir -p backend/data log temp
 
 EXPOSE 8787
 
