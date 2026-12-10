@@ -12,7 +12,7 @@ import { LOCAL_STORAGE_KEY } from '../../src/shared/storage/storage-name';
 function score(id: string, partIds: string[]): ScoreSummary {
   return {
     id, space: 'personal', title: id, composer: '', bpm: 120, createdAt: '', lastOpenedAt: '',
-    parts: partIds.map(partId => ({ id: partId, name: `Part ${partId}`, sha256: 'x', pageCount: 1, hasThumbnail: false })),
+    parts: partIds.map(partId => ({ id: partId, name: `Part ${partId}`, description: '', sha256: 'x', pageCount: 1, hasThumbnail: false })),
   };
 }
 
