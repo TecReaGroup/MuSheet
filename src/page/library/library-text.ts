@@ -7,11 +7,11 @@ export const LIBRARY_TEXT = defineText({
     importFromDevice: '从本地导入',
     add: {
       personal: {
-        score: { title: '添加乐谱', fromOther: '复制团队里的乐谱和标注，两边各自修改互不影响', fresh: '上传设备上的 PDF 乐谱' },
+        score: { title: '添加乐谱', fromOther: '复制团队的乐谱及标注', fresh: '上传设备上的 PDF 乐谱' },
         setlist: { title: '添加谱单', fromOther: '连同其中的乐谱和标注一起复制到你的曲库', fresh: '在曲库中新建一个谱单' },
       },
       team: {
-        score: { title: '添加乐谱到团队', fromOther: '复制你曲库里的乐谱和标注，两边各自修改互不影响', fresh: '上传设备上的 PDF 乐谱' },
+        score: { title: '添加乐谱到团队', fromOther: '复制你曲库的乐谱及标注', fresh: '上传设备上的 PDF 乐谱' },
         setlist: { title: '添加谱单到团队', fromOther: '连同其中的乐谱和标注一起复制到团队', fresh: '在团队中新建一个谱单' },
       },
     },
@@ -33,11 +33,11 @@ export const LIBRARY_TEXT = defineText({
     importFromDevice: 'Import from device',
     add: {
       personal: {
-        score: { title: 'Add scores', fromOther: 'Copy Team scores with their annotations; copies are edited independently', fresh: 'Upload PDF scores from this device' },
+        score: { title: 'Add scores', fromOther: 'Copy Team scores with annotations', fresh: 'Upload PDF scores from this device' },
         setlist: { title: 'Add setlists', fromOther: 'Copy Team setlists together with their scores and annotations', fresh: 'Start a new setlist in your library' },
       },
       team: {
-        score: { title: 'Add scores to Team', fromOther: 'Copy your scores with their annotations; copies are edited independently', fresh: 'Upload PDF scores from this device' },
+        score: { title: 'Add scores to Team', fromOther: 'Copy your scores with annotations', fresh: 'Upload PDF scores from this device' },
         setlist: { title: 'Add setlists to Team', fromOther: 'Copy setlists together with their scores and annotations', fresh: 'Start a new setlist in Team' },
       },
     },

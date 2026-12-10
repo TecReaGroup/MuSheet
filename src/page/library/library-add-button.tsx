@@ -60,6 +60,9 @@ export function LibraryAddButton({ space, collection }: { space: Space; collecti
       <FloatingActionButton label={copy.title} tone={collection} onClick={() => setIsChoosing(true)}><Plus /></FloatingActionButton>
       <Dialog open={isChoosing} onOpenChange={setIsChoosing} title={copy.title}>
         <div className="space-y-3">
+          {collection === 'score'
+            ? <SourceOption icon={<Upload />} title={text.importFromDevice} description={copy.fresh} tone={collection} onSelect={() => choose(() => openImport(space))} />
+            : <SourceOption icon={<ListPlus />} title={text.newSetlist} description={copy.fresh} tone={collection} onSelect={() => choose(() => openCreateSetlist(space))} />}
           <SourceOption
             icon={<LibraryBig />}
             title={text.copyFromOther[space]}
@@ -67,9 +70,6 @@ export function LibraryAddButton({ space, collection }: { space: Space; collecti
             tone={collection}
             onSelect={() => choose(() => setIsCopyingFromOther(true))}
           />
-          {collection === 'score'
-            ? <SourceOption icon={<Upload />} title={text.importFromDevice} description={copy.fresh} tone={collection} onSelect={() => choose(() => openImport(space))} />
-            : <SourceOption icon={<ListPlus />} title={text.newSetlist} description={copy.fresh} tone={collection} onSelect={() => choose(() => openCreateSetlist(space))} />}
         </div>
       </Dialog>
       <ScoreCopyDialog to={space} open={isCopyingFromOther && collection === 'score'} onOpenChange={setIsCopyingFromOther} />

@@ -15,7 +15,7 @@ export const buttonStyle = cva(
         // The final "yes" of a destructive confirm; soft `danger` reads as too tentative there
         dangerSolid: 'bg-danger text-on-accent hover:brightness-95',
         // Tablets have no hover, so the press state turns red as well
-        dangerGhost: 'text-fg-quiet hover:bg-danger-soft hover:text-danger active:bg-danger-soft active:text-danger',
+        dangerGhost: 'text-fg-muted hover:bg-danger-soft hover:text-danger active:bg-danger-soft active:text-danger',
       },
       size: {
         sm: 'h-8 px-3 text-subhead',

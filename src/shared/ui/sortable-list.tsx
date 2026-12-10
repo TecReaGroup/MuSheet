@@ -12,7 +12,7 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
-import type { KeyboardEventHandler, ReactNode } from 'react';
+import { useState, type KeyboardEventHandler, type ReactNode } from 'react';
 import { COMMON_TEXT } from '../i18n/common-text';
 import { useText } from '../i18n/text';
 import { cn } from '../lib/class-name';
@@ -44,18 +44,24 @@ export function SortableList<T>({ items, getId, onReorder, renderItem }: Sortabl
     useSensor(TouchSensor, ROW_DRAG_OPTIONS),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const ids = items.map(getId);
+  // NOTE: dnd-kit drops its transforms on the drop frame, but query caches publish the new order a tick later;
+  // showing our own drop order until `items` changes keeps rows from snapping back for one frame.
+  const [droppedOrder, setDroppedOrder] = useState<{ source: T[]; order: T[] } | null>(null);
+  const shownItems = droppedOrder?.source === items ? droppedOrder.order : items;
+  const ids = shownItems.map(getId);
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    onReorder(arrayMove(items, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))));
+    const order = arrayMove(shownItems, ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
+    setDroppedOrder({ source: items, order });
+    onReorder(order);
   };
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ul className="space-y-2">
-          {items.map((item, index) => (
+          {shownItems.map((item, index) => (
             <SortableRow key={ids[index]} id={ids[index]!}>
               {handle => renderItem(item, index, handle)}
             </SortableRow>
