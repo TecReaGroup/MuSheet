@@ -14,6 +14,7 @@ export async function toScoreSummaries(executor: DbExecutor, rows: ScoreRow[]): 
       id: part.id,
       scoreId: part.scoreId,
       name: part.name,
+      description: part.description,
       sha256: pdfFile.sha256,
       pageCount: pdfFile.pageCount,
       hasThumbnail: pdfFile.hasThumbnail,

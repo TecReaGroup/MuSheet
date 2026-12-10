@@ -10,6 +10,8 @@ export const AVATAR_PRESETS = ['note', 'piano', 'guitar', 'drum', 'mic', 'headph
 export const BPM_MIN = 20;
 export const BPM_MAX = 300;
 export const TITLE_MAX_LENGTH = 120;
+export const DESCRIPTION_MAX_LENGTH = 500;
+export const UNKNOWN_COMPOSER = 'Unknown';
 export const MAX_STROKES_PER_PAGE = 2000;
 export const MAX_POINTS_PER_STROKE = 5000;
 // Caps a page's request body: at most ~60 bytes of JSON per point keeps any valid page under the annotation body limit.
@@ -32,8 +34,14 @@ export type Space = (typeof SPACES)[number];
 
 const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 const titleSchema = z.string().trim().min(1).max(TITLE_MAX_LENGTH);
-const composerSchema = z.string().trim().max(TITLE_MAX_LENGTH);
+/** A blank artist becomes Unknown, so the title-plus-composer identity rule never compares empty composers. */
+export function composerOrUnknown(composer: string) {
+  return composer.trim() || UNKNOWN_COMPOSER;
+}
 
+const composerSchema = z.string().trim().max(TITLE_MAX_LENGTH).transform(composerOrUnknown);
+
+const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
 const partNameSchema = z.string().trim().min(1).max(PART_NAME_MAX_LENGTH);
 
 // ---------- Requests ----------
@@ -63,9 +71,10 @@ export const pdfUploadQuerySchema = z.object({ pageCount: z.coerce.number().int(
 export const scoreImportRequestSchema = z.object({
   space: z.enum(SPACES),
   title: titleSchema,
-  composer: composerSchema.default(''),
+  composer: composerSchema.prefault(''),
   pdfSha256: sha256Schema,
   partName: partNameSchema,
+  partDescription: descriptionSchema.default(''),
 });
 export type ScoreImportRequest = z.input<typeof scoreImportRequestSchema>;
 
@@ -79,8 +88,12 @@ export type ScoreUpdateRequest = z.input<typeof scoreUpdateRequestSchema>;
 export const partCreateRequestSchema = z.object({
   pdfSha256: sha256Schema,
   partName: partNameSchema,
+  partDescription: descriptionSchema.default(''),
 });
 export type PartCreateRequest = z.input<typeof partCreateRequestSchema>;
+
+export const partUpdateRequestSchema = z.object({ description: descriptionSchema });
+export type PartUpdateRequest = z.input<typeof partUpdateRequestSchema>;
 
 export const partOrderRequestSchema = z.object({ partIds: z.array(z.uuid()).min(1) });
 
@@ -90,8 +103,6 @@ export const partNameListRequestSchema = z.object({
     .refine(names => new Set(names.map(name => name.toLowerCase())).size === names.length, 'Part names must be unique'),
 });
 export type PartNameListRequest = z.input<typeof partNameListRequestSchema>;
-
-const descriptionSchema = z.string().trim().max(500);
 
 export const setlistCreateRequestSchema = z.object({
   space: z.enum(SPACES),
@@ -235,6 +246,7 @@ export interface PdfFileView {
 export interface PartView extends PdfFileView {
   id: string;
   name: string;
+  description: string;
 }
 
 export interface ScoreSummary {

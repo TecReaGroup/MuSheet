@@ -20,6 +20,7 @@ import { EntityHeader, EntityPageSkeleton } from '@/shared/ui/entity-header';
 import { confirmDeletion } from '@/shared/ui/confirm-dialog';
 import { SectionHeader } from '@/shared/ui/section-header';
 import { SortableList, SortableRowCard } from '@/shared/ui/sortable-list';
+import { EditPartDialog } from './edit-part-dialog';
 import { EditScoreDialog } from './edit-score-dialog';
 
 const SCORE_DETAIL_TEXT = defineText({
@@ -28,6 +29,7 @@ const SCORE_DETAIL_TEXT = defineText({
     addPart: '添加声部',
     noPartsTitle: '还没有声部',
     noPartsDescription: '为这份乐谱添加一份 PDF 分谱',
+    editPart: (part: string) => `编辑${part}声部`,
     deletePart: (part: string) => `删除${part}声部`,
     partDeleted: (part: string) => `已删除${part}声部`,
     confirmDeletePart: (part: string) => `删除${part}声部？`,
@@ -40,6 +42,7 @@ const SCORE_DETAIL_TEXT = defineText({
     addPart: 'Add part',
     noPartsTitle: 'No parts yet',
     noPartsDescription: 'Add a PDF part to this score.',
+    editPart: (part: string) => `Edit the ${part} part`,
     deletePart: (part: string) => `Delete the ${part} part`,
     partDeleted: (part: string) => `Deleted the ${part} part`,
     confirmDeletePart: (part: string) => `Delete the ${part} part?`,
@@ -65,16 +68,21 @@ function PartRow({ score, part, dragHandle }: { score: ScoreSummary; part: PartV
   const navigate = useNavigate();
   const text = useText(SCORE_DETAIL_TEXT);
   const commonText = useText(COMMON_TEXT);
+  const [isEditing, setIsEditing] = useState(false);
   return (
     <SortableRowCard dragHandle={dragHandle}>
       <button type="button" onClick={() => navigate(`/view/${part.id}`)} className="flex min-w-0 flex-1 items-center gap-3 rounded-tag text-left">
         <PartThumbnail pdf={part} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-semibold text-fg">{part.name}</span>
-          <span className="mt-0.5 block text-caption text-fg-subtle tabular-nums">{commonText.pageCount(part.pageCount)}</span>
+          <span className="mt-0.5 block truncate text-caption text-fg-subtle tabular-nums">
+            {[part.description, commonText.pageCount(part.pageCount)].filter(Boolean).join(' · ')}
+          </span>
         </span>
       </button>
+      <IconButton label={text.editPart(part.name)} onClick={() => setIsEditing(true)}><Pencil /></IconButton>
       <IconButton label={text.deletePart(part.name)} variant="dangerGhost" onClick={() => void removePartWithUndo(score, part)}><Trash2 /></IconButton>
+      <EditPartDialog part={part} open={isEditing} onOpenChange={setIsEditing} />
     </SortableRowCard>
   );
 }

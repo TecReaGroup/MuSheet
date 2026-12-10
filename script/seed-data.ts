@@ -96,7 +96,7 @@ async function seedScores(spaceKey: string): Promise<string[]> {
     for (let partIndex = 0; partIndex < partCount; partIndex += 1) {
       const partName = PART_NAMES[(index + partIndex) % PART_NAMES.length]!;
       const pdfSha256 = await storeSamplePdf(sample.title, partName, 1 + ((index + partIndex) % 4));
-      const imported = await importScore(spaceKey, { ...sample, partName, pdfSha256 });
+      const imported = await importScore(spaceKey, { ...sample, partName, partDescription: '', pdfSha256 });
       scoreId = imported.score.id;
     }
     await updateScore(scoreId, spacesFor(spaceKey), { bpm: 60 + index * 7 });

@@ -1,4 +1,4 @@
-import type { PartCreateRequest, ScoreSummary, ViewerPart } from '@contract/api';
+import type { PartCreateRequest, PartUpdateRequest, ScoreSummary, ViewerPart } from '@contract/api';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson } from '@/shared/api/http-client';
 
@@ -16,6 +16,12 @@ export function useViewerPart(partId: string | undefined) {
 
 export function deletePart(partId: string) {
   return requestJson<void>('DELETE', `/api/part/${partId}`);
+}
+
+export function useUpdatePartDescription(partId: string) {
+  return useMutation({
+    mutationFn: (description: PartUpdateRequest['description']) => requestJson<void>('PATCH', `/api/part/${partId}`, { description }),
+  });
 }
 
 export function useAddPart(scoreId: string) {

@@ -1,4 +1,4 @@
-import type { ScoreSummary } from '@contract/api';
+import { composerOrUnknown, UNKNOWN_COMPOSER, type ScoreSummary } from '@contract/api';
 import { useEffect, useState } from 'react';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { useScoreList, useUpdateScore } from '@/entity/score/score-api';
@@ -27,7 +27,7 @@ function normalized(text: string) {
 
 /** Mirrors the server's identity rule; a rename onto another score would need a merge, which editing never does. */
 function findTwinScore(scores: ScoreSummary[], self: ScoreSummary, title: string, composer: string) {
-  return scores.find(other => other.id !== self.id && normalized(other.title) === normalized(title) && normalized(other.composer) === normalized(composer));
+  return scores.find(other => other.id !== self.id && normalized(other.title) === normalized(title) && normalized(other.composer) === normalized(composerOrUnknown(composer)));
 }
 
 interface EditScoreDialogProps {
@@ -76,8 +76,8 @@ export function EditScoreDialog({ score, open, onOpenChange }: EditScoreDialogPr
         <Field label={commonText.title} required>
           <SuggestionInput value={title} maxLength={120} suggestions={titleSuggestions} onChange={setTitle} />
         </Field>
-        <Field label={commonText.composer}>
-          <SuggestionInput value={composer} maxLength={120} placeholder={commonText.optional} suggestions={composerSuggestions} onChange={setComposer} />
+        <Field label={commonText.composer} required>
+          <SuggestionInput value={composer} maxLength={120} placeholder={UNKNOWN_COMPOSER} suggestions={composerSuggestions} onChange={setComposer} />
         </Field>
         {twin && <p className="text-caption text-danger">{text.sameAsExisting(twin.title)}</p>}
       </form>

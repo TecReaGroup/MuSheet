@@ -127,8 +127,8 @@ async function insertTeamCopy(transaction: DbExecutor, source: ScoreRow, parts: 
     bpm: source.bpm,
   }).returning();
   if (parts.length > 0) {
-    await transaction.insert(part).values(parts.map(({ name, pdfSha256, position }) => ({
-      scoreId: copy!.id, name, pdfSha256, position,
+    await transaction.insert(part).values(parts.map(({ name, description, pdfSha256, position }) => ({
+      scoreId: copy!.id, name, description, pdfSha256, position,
     })));
   }
   return copy!;
@@ -136,8 +136,8 @@ async function insertTeamCopy(transaction: DbExecutor, source: ScoreRow, parts: 
 
 /** Same rule as importing into an existing score: every part is appended after the existing ones. */
 async function mergePartsInto(transaction: DbExecutor, target: ScoreRow, parts: PartRow[]) {
-  for (const { name, pdfSha256 } of parts) {
-    await insertPart(transaction, target.id, { partName: name, pdfSha256 });
+  for (const { name, description, pdfSha256 } of parts) {
+    await insertPart(transaction, target.id, { partName: name, partDescription: description, pdfSha256 });
   }
   const [merged] = await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, target.id)).returning();
   return merged!;

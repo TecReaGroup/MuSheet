@@ -1,6 +1,7 @@
-import type { ScoreSummary } from '@contract/api';
+import { composerOrUnknown, UNKNOWN_COMPOSER, type ScoreSummary } from '@contract/api';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { PartDescriptionField } from '@/entity/part/part-description-field';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { importScore, useScoreList } from '@/entity/score/score-api';
 import { useTitleSuggestions } from '@/entity/score/title-suggestion';
@@ -40,7 +41,7 @@ function normalized(text: string) {
 
 /** The server merges an import into an existing score with the same title and composer. */
 function findMatchingScore(scores: ScoreSummary[], title: string, composer: string) {
-  return scores.find(score => normalized(score.title) === normalized(title) && normalized(score.composer) === normalized(composer));
+  return scores.find(score => normalized(score.title) === normalized(title) && normalized(score.composer) === normalized(composerOrUnknown(composer)));
 }
 
 export function ImportScoreDialog() {
@@ -49,6 +50,7 @@ export function ImportScoreDialog() {
   const [title, setTitle] = useState('');
   const [composer, setComposer] = useState('');
   const [partName, setPartName] = useState(lastPartName);
+  const [partDescription, setPartDescription] = useState('');
   const [isImporting, setIsImporting] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const { data: scores = [] } = useScoreList({ space, sort: 'title', order: 'asc' });
@@ -73,6 +75,7 @@ export function ImportScoreDialog() {
     resetUpload();
     setTitle('');
     setComposer('');
+    setPartDescription('');
     setSubmitError(undefined);
   };
 
@@ -92,7 +95,7 @@ export function ImportScoreDialog() {
     setIsImporting(true);
     setSubmitError(undefined);
     try {
-      await importScore({ space, title: title.trim(), composer: composer.trim(), pdfSha256: upload.pdf.sha256, partName });
+      await importScore({ space, title: title.trim(), composer: composer.trim(), pdfSha256: upload.pdf.sha256, partName, partDescription: partDescription.trim() });
       rememberPartName(partName);
       await invalidateLibrary();
       closeAndReset();
@@ -123,10 +126,11 @@ export function ImportScoreDialog() {
             <Field label={commonText.title} required>
               <SuggestionInput value={title} maxLength={120} suggestions={titleSuggestions} selectedValue={match?.title ?? ''} onChange={setTitle} onPick={pickTitle} />
             </Field>
-            <Field label={commonText.composer}>
-              <SuggestionInput value={composer} maxLength={120} placeholder={commonText.optional} suggestions={composerSuggestions} onChange={setComposer} />
+            <Field label={commonText.composer} required>
+              <SuggestionInput value={composer} maxLength={120} placeholder={UNKNOWN_COMPOSER} suggestions={composerSuggestions} onChange={setComposer} />
             </Field>
             <PartNamePicker value={partName} onChange={setPartName} />
+            <PartDescriptionField value={partDescription} onChange={setPartDescription} />
             {match && <p className="text-caption text-setlist">{text.willJoin(match.title)}</p>}
             {submitError && <p className="text-caption text-danger">{submitError}</p>}
           </div>

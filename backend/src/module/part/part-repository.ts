@@ -10,6 +10,7 @@ import type { VisibleSpaceKeys } from '../space/space-key';
 
 export interface PartSelection {
   partName: string;
+  partDescription: string;
   pdfSha256: string;
 }
 
@@ -23,7 +24,7 @@ export async function insertPart(executor: DbExecutor, scoreId: string, selectio
     .from(part)
     .where(eq(part.scoreId, scoreId));
   const [row] = await executor.insert(part)
-    .values({ scoreId, position: nextPosition, name: selection.partName, pdfSha256: selection.pdfSha256 })
+    .values({ scoreId, position: nextPosition, name: selection.partName, description: selection.partDescription, pdfSha256: selection.pdfSha256 })
     .returning({ id: part.id });
   return row!.id;
 }
@@ -48,6 +49,14 @@ export async function reorderParts(scoreId: string, spaces: VisibleSpaceKeys, pa
     for (const [position, id] of partIds.entries()) {
       await transaction.update(part).set({ position }).where(and(eq(part.id, id), eq(part.scoreId, scoreId)));
     }
+  });
+}
+
+export async function updatePartDescription(partId: string, spaces: VisibleSpaceKeys, description: string) {
+  await db.transaction(async transaction => {
+    const scoreId = await requireVisiblePart(transaction, partId, spaces);
+    await transaction.update(part).set({ description }).where(eq(part.id, partId));
+    await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, scoreId));
   });
 }
 
