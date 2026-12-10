@@ -19,7 +19,7 @@ const SEED_SPACE_KEYS = [ROOT_USER_ID, TEAM_SPACE_KEY];
 const SEED_USER_COUNT = 20;
 const SEED_USER_PASSWORD = 'password123';
 const SETLIST_COUNT = 20;
-const PART_NAMES = ['Keyboard', 'Vocal', 'Guitar', 'Bass', 'Drums'];
+const PART_NAMES = ['Piano', 'Vocal', 'Synth', 'Guitar', 'Bass', 'Drum'];
 
 const SAMPLE_SCORES = [
   { title: 'Autumn Leaves', composer: 'Joseph Kosma' },

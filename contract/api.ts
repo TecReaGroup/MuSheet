@@ -92,7 +92,12 @@ export const partCreateRequestSchema = z.object({
 });
 export type PartCreateRequest = z.input<typeof partCreateRequestSchema>;
 
-export const partUpdateRequestSchema = z.object({ description: descriptionSchema });
+/** A new title or composer moves the part to the score with that identity, creating one when none exists. */
+export const partUpdateRequestSchema = z.object({
+  title: titleSchema,
+  composer: composerSchema,
+  description: descriptionSchema,
+}).partial();
 export type PartUpdateRequest = z.input<typeof partUpdateRequestSchema>;
 
 export const partOrderRequestSchema = z.object({ partIds: z.array(z.uuid()).min(1) });
@@ -256,8 +261,8 @@ export interface ScoreSummary {
   composer: string;
   bpm: number;
   createdAt: string;
-  /** Equals `createdAt` until first opened, so a new item ranks as just opened. */
-  lastOpenedAt: string;
+  /** Null until first opened; "recently opened" lists then rank it by `createdAt`. */
+  lastOpenedAt: string | null;
   parts: PartView[];
 }
 
@@ -273,8 +278,8 @@ export interface SetlistSummary {
   space: Space;
   description: string;
   createdAt: string;
-  /** Equals `createdAt` until first opened, so a new item ranks as just opened. */
-  lastOpenedAt: string;
+  /** Null until first opened; "recently opened" lists then rank it by `createdAt`. */
+  lastOpenedAt: string | null;
   scoreCount: number;
 }
 

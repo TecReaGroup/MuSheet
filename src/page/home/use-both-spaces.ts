@@ -14,13 +14,17 @@ interface MergedList<T> {
 }
 
 interface Listed {
-  lastOpenedAt: string;
+  lastOpenedAt: string | null;
   createdAt: string;
 }
 
-/** "Recently opened" across libraries, matching the server's ordering: newest first, ties by newest created. */
+function openedOrCreatedAt(item: Listed) {
+  return item.lastOpenedAt ?? item.createdAt;
+}
+
+/** "Recently opened" across libraries, matching the server's ordering: newest first, never opened by created, ties by newest created. */
 export function byRecentlyOpened(left: Listed, right: Listed) {
-  return right.lastOpenedAt.localeCompare(left.lastOpenedAt) || right.createdAt.localeCompare(left.createdAt);
+  return openedOrCreatedAt(right).localeCompare(openedOrCreatedAt(left)) || right.createdAt.localeCompare(left.createdAt);
 }
 
 function merge<T>(personal: T[] | undefined, team: T[] | undefined, compare: (left: T, right: T) => number, limit: number | undefined): Omit<MergedList<T>, 'isPending' | 'isPlaceholderData'> {

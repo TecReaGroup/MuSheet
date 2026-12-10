@@ -1,7 +1,9 @@
-import { composerOrUnknown, UNKNOWN_COMPOSER, type ScoreSummary } from '@contract/api';
+import { UNKNOWN_COMPOSER, type ScoreSummary } from '@contract/api';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useComposerSuggestions } from '@/entity/score/composer-suggestion';
 import { useScoreList, useUpdateScore } from '@/entity/score/score-api';
+import { hasIdentity } from '@/entity/score/score-identity';
 import { useTitleSuggestions } from '@/entity/score/title-suggestion';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { defineText, useText } from '@/shared/i18n/text';
@@ -13,22 +15,13 @@ import { SuggestionInput } from '@/shared/ui/suggestion-input';
 const EDIT_SCORE_TEXT = defineText({
   'zh-CN': {
     title: '编辑乐谱',
-    sameAsExisting: (scoreTitle: string) => `与已有乐谱《${scoreTitle}》的标题和作曲完全相同，请修改其中一项`,
+    mergesIntoExisting: (scoreTitle: string) => `保存后将合并到已有乐谱《${scoreTitle}》，声部和谱单一起并入`,
   },
   en: {
     title: 'Edit score',
-    sameAsExisting: (scoreTitle: string) => `"${scoreTitle}" already has this title and composer. Change one of them`,
+    mergesIntoExisting: (scoreTitle: string) => `Saving merges it into "${scoreTitle}" along with its parts and setlists`,
   },
 });
-
-function normalized(text: string) {
-  return text.trim().toLowerCase();
-}
-
-/** Mirrors the server's identity rule; a rename onto another score would need a merge, which editing never does. */
-function findTwinScore(scores: ScoreSummary[], self: ScoreSummary, title: string, composer: string) {
-  return scores.find(other => other.id !== self.id && normalized(other.title) === normalized(title) && normalized(other.composer) === normalized(composerOrUnknown(composer)));
-}
 
 interface EditScoreDialogProps {
   score: ScoreSummary;
@@ -40,6 +33,7 @@ export function EditScoreDialog({ score, open, onOpenChange }: EditScoreDialogPr
   const [title, setTitle] = useState(score.title);
   const [composer, setComposer] = useState(score.composer);
   const updateScore = useUpdateScore(score.id);
+  const navigate = useNavigate();
   const { data: scores = [] } = useScoreList({ space: score.space, sort: 'title', order: 'asc' });
   const titleSuggestions = useTitleSuggestions(scores);
   const composerSuggestions = useComposerSuggestions(scores);
@@ -52,12 +46,18 @@ export function EditScoreDialog({ score, open, onOpenChange }: EditScoreDialogPr
     setComposer(score.composer);
   }, [open, score]);
 
-  const twin = findTwinScore(scores, score, title, composer);
-  const canSave = title.trim().length > 0 && !twin && !updateScore.isPending;
+  const twin = scores.find(other => other.id !== score.id && hasIdentity(other, title, composer));
+  const canSave = title.trim().length > 0 && !updateScore.isPending;
 
   const save = () => updateScore.mutate(
     { title: title.trim(), composer: composer.trim() },
-    { onSuccess: () => onOpenChange(false) },
+    {
+      onSuccess: saved => {
+        onOpenChange(false);
+        // A merge keeps the other score; this one no longer exists.
+        if (saved.id !== score.id) navigate(`/score/${saved.id}`, { replace: true });
+      },
+    },
   );
 
   return (
@@ -79,7 +79,7 @@ export function EditScoreDialog({ score, open, onOpenChange }: EditScoreDialogPr
         <Field label={commonText.composer} required>
           <SuggestionInput value={composer} maxLength={120} placeholder={UNKNOWN_COMPOSER} suggestions={composerSuggestions} onChange={setComposer} />
         </Field>
-        {twin && <p className="text-caption text-danger">{text.sameAsExisting(twin.title)}</p>}
+        {twin && <p className="text-caption text-fg-subtle">{text.mergesIntoExisting(twin.title)}</p>}
       </form>
     </Dialog>
   );

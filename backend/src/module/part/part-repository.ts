@@ -1,12 +1,17 @@
-import { and, eq, sql } from 'drizzle-orm';
-import type { ViewerPart } from '../../../../contract/api';
+import { and, eq } from 'drizzle-orm';
+import type { z } from 'zod';
+import type { partUpdateRequestSchema, ViewerPart } from '../../../../contract/api';
 import { db, type DbExecutor } from '../../db/client';
 import { part, score } from '../../db/schema';
 import { HttpError } from '../../http/http-error';
 import { requirePdf, withPdfRelease } from '../pdf/pdf-repository';
 import { requireScoreSpace, requireVisiblePart } from '../score/score-access';
+import { claimScore } from '../score/score-identity';
 import { loadScoreSummary } from '../score/score-view';
 import type { VisibleSpaceKeys } from '../space/space-key';
+import { claimNextPartPosition } from './part-position';
+
+type PartUpdate = z.output<typeof partUpdateRequestSchema>;
 
 export interface PartSelection {
   partName: string;
@@ -17,12 +22,7 @@ export interface PartSelection {
 /** Appends a part at the end of the score. Run inside a transaction: the score row stays locked until it ends. */
 export async function insertPart(executor: DbExecutor, scoreId: string, selection: PartSelection): Promise<string> {
   await requirePdf(executor, selection.pdfSha256);
-  // Without the lock, simultaneous appends read the same max position and parts end up in no defined order.
-  await executor.select({ id: score.id }).from(score).where(eq(score.id, scoreId)).for('update');
-  const [{ nextPosition }] = await executor
-    .select({ nextPosition: sql<number>`coalesce(max(${part.position}), -1)::int + 1` })
-    .from(part)
-    .where(eq(part.scoreId, scoreId));
+  const nextPosition = await claimNextPartPosition(executor, scoreId);
   const [row] = await executor.insert(part)
     .values({ scoreId, position: nextPosition, name: selection.partName, description: selection.partDescription, pdfSha256: selection.pdfSha256 })
     .returning({ id: part.id });
@@ -52,11 +52,27 @@ export async function reorderParts(scoreId: string, spaces: VisibleSpaceKeys, pa
   });
 }
 
-export async function updatePartDescription(partId: string, spaces: VisibleSpaceKeys, description: string) {
-  await db.transaction(async transaction => {
+/**
+ * A title or composer naming another identity moves the part to the end of that score, creating it when none exists.
+ * The score it leaves stays, even when emptied: only deleting the score removes it.
+ */
+export async function updatePart(partId: string, spaces: VisibleSpaceKeys, patch: PartUpdate): Promise<ViewerPart> {
+  return db.transaction(async transaction => {
     const scoreId = await requireVisiblePart(transaction, partId, spaces);
-    await transaction.update(part).set({ description }).where(eq(part.id, partId));
-    await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, scoreId));
+    const [current] = await transaction.select().from(score).where(eq(score.id, scoreId));
+    const owner = await claimScore(transaction, current!.spaceKey, patch.title ?? current!.title, patch.composer ?? current!.composer);
+    const editedAt = new Date();
+
+    if (owner.id !== scoreId) {
+      const position = await claimNextPartPosition(transaction, owner.id);
+      await transaction.update(part).set({ scoreId: owner.id, position }).where(eq(part.id, partId));
+      await transaction.update(score).set({ updatedAt: editedAt }).where(eq(score.id, scoreId));
+    }
+    if (patch.description !== undefined) {
+      await transaction.update(part).set({ description: patch.description }).where(eq(part.id, partId));
+    }
+    if (!owner.isNew) await transaction.update(score).set({ updatedAt: editedAt }).where(eq(score.id, owner.id));
+    return { partId, score: (await loadScoreSummary(transaction, owner.id))! };
   });
 }
 

@@ -35,7 +35,7 @@ interface SummaryRow {
   name: string;
   description: string;
   createdAt: Date;
-  lastOpenedAt: Date;
+  lastOpenedAt: Date | null;
   scoreCount: number;
 }
 
@@ -46,7 +46,7 @@ function toSetlistSummary(row: SummaryRow): SetlistSummary {
     name: row.name,
     description: row.description,
     createdAt: row.createdAt.toISOString(),
-    lastOpenedAt: row.lastOpenedAt.toISOString(),
+    lastOpenedAt: row.lastOpenedAt?.toISOString() ?? null,
     scoreCount: row.scoreCount,
   };
 }

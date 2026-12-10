@@ -18,9 +18,9 @@ export function deletePart(partId: string) {
   return requestJson<void>('DELETE', `/api/part/${partId}`);
 }
 
-export function useUpdatePartDescription(partId: string) {
+export function useUpdatePart(partId: string) {
   return useMutation({
-    mutationFn: (description: PartUpdateRequest['description']) => requestJson<void>('PATCH', `/api/part/${partId}`, { description }),
+    mutationFn: (patch: PartUpdateRequest) => requestJson<ViewerPart>('PATCH', `/api/part/${partId}`, patch),
   });
 }
 

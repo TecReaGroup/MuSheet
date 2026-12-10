@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
 import type { z } from 'zod';
 import type {
   listQuerySchema,
@@ -10,11 +10,12 @@ import type {
 import { db, type DbExecutor } from '../../db/client';
 import { containsPattern, listOrdering } from '../../db/list-query';
 import { part, score, setlist } from '../../db/schema';
-import { HttpError, notFound } from '../../http/http-error';
+import { notFound } from '../../http/http-error';
 import { insertPart } from '../part/part-repository';
 import { withPdfRelease } from '../pdf/pdf-repository';
 import { TEAM_SPACE_KEY, type VisibleSpaceKeys } from '../space/space-key';
 import { requireScoreSpace, visibleScore } from './score-access';
+import { claimScore, mergeScoreInto, sameIdentity } from './score-identity';
 import { loadScoreSummary, toScoreSummaries } from './score-view';
 
 type ListQuery = z.output<typeof listQuerySchema>;
@@ -38,49 +39,16 @@ export async function getScoreDetail(scoreId: string, spaces: VisibleSpaceKeys):
   return (await loadScoreSummary(db, scoreId))!;
 }
 
-/** Title plus composer, case-insensitive, identifies a score within its space. */
-function sameIdentity(spaceKey: string, title: string, composer: string) {
-  return and(
-    eq(score.spaceKey, spaceKey),
-    eq(sql`lower(${score.title})`, title.toLowerCase()),
-    eq(sql`lower(${score.composer})`, composer.toLowerCase()),
-  );
-}
-
-function identityKey(spaceKey: string, title: string, composer: string) {
-  // JSON keeps the parts unambiguous whatever they contain (Postgres text cannot hold a NUL separator).
-  return JSON.stringify(['score', spaceKey, title.toLowerCase(), composer.toLowerCase()]);
-}
-
-/**
- * Serialises, until the transaction ends, everything that checks whether an identity is taken and then claims it.
- * Without it, simultaneous imports of one piece each saw no score and each created one. An advisory lock rather
- * than a unique index: existing libraries may already hold such duplicates, which an index would refuse to build.
- * Keys are locked in sorted order, so two transactions locking several never deadlock.
- */
-async function lockIdentities(transaction: DbExecutor, keys: string[]) {
-  for (const key of [...new Set(keys)].sort()) {
-    await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
-  }
-}
-
 /** A PDF whose title and composer match a score in the same space joins it as a new part. */
 export async function importScore(spaceKey: string, request: ScoreImport): Promise<ScoreImportResponse> {
   return db.transaction(async transaction => {
-    await lockIdentities(transaction, [identityKey(spaceKey, request.title, request.composer)]);
-    const [existing] = await transaction.select({ id: score.id }).from(score)
-      .where(sameIdentity(spaceKey, request.title, request.composer))
-      .limit(1);
-    const scoreId = existing?.id ?? (await transaction.insert(score)
-      .values({ spaceKey, title: request.title, composer: request.composer })
-      .returning({ id: score.id }))[0]!.id;
-
-    const partId = await insertPart(transaction, scoreId, request);
-    if (existing) await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, scoreId));
+    const claimed = await claimScore(transaction, spaceKey, request.title, request.composer);
+    const partId = await insertPart(transaction, claimed.id, request);
+    if (!claimed.isNew) await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, claimed.id));
     return {
-      score: (await loadScoreSummary(transaction, scoreId))!,
+      score: (await loadScoreSummary(transaction, claimed.id))!,
       partId,
-      joinedExistingScore: Boolean(existing),
+      joinedExistingScore: !claimed.isNew,
     };
   });
 }
@@ -90,7 +58,7 @@ type ScoreRow = typeof score.$inferSelect;
 /**
  * Copies personal scores into the team library inside the caller's transaction and returns the
  * team scores keyed by source id. A source whose identity already exists in Team merges into
- * that score by appending its parts. Parts point at the same content-addressed
+ * that score by appending its parts; a new team score takes the source's bpm. Parts point at the same content-addressed
  * PDFs; annotations stay behind because personal markings are private.
  */
 export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceKey: string, scoreIds: string[]): Promise<Map<string, ScoreRow>> {
@@ -100,47 +68,27 @@ export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceK
     .where(and(inArray(score.id, uniqueIds), eq(score.spaceKey, personalSpaceKey)));
   if (sources.length !== uniqueIds.length) throw notFound('Score');
 
-  await lockIdentities(transaction, sources.map(source => identityKey(TEAM_SPACE_KEY, source.title, source.composer)));
   const sourceParts = await transaction.select().from(part)
     .where(inArray(part.scoreId, uniqueIds))
     .orderBy(asc(part.position));
   const teamScores = new Map<string, ScoreRow>();
-  for (const source of sources) {
-    const parts = sourceParts.filter(candidate => candidate.scoreId === source.id);
-    const [twin] = await transaction.select().from(score)
-      .where(sameIdentity(TEAM_SPACE_KEY, source.title, source.composer))
-      .limit(1);
-    teamScores.set(source.id, twin
-      ? await mergePartsInto(transaction, twin, parts)
-      : await insertTeamCopy(transaction, source, parts));
+  // A fixed claim order keeps two simultaneous copies from each waiting on a team score the other just created.
+  for (const source of sources.sort((left, right) => identityKey(left).localeCompare(identityKey(right)))) {
+    const target = await claimScore(transaction, TEAM_SPACE_KEY, source.title, source.composer);
+    for (const { name, description, pdfSha256 } of sourceParts.filter(candidate => candidate.scoreId === source.id)) {
+      await insertPart(transaction, target.id, { partName: name, partDescription: description, pdfSha256 });
+    }
+    const [teamScore] = await transaction.update(score)
+      .set(target.isNew ? { bpm: source.bpm } : { updatedAt: new Date() })
+      .where(eq(score.id, target.id))
+      .returning();
+    teamScores.set(source.id, teamScore!);
   }
   return teamScores;
 }
 
-type PartRow = typeof part.$inferSelect;
-
-async function insertTeamCopy(transaction: DbExecutor, source: ScoreRow, parts: PartRow[]) {
-  const [copy] = await transaction.insert(score).values({
-    spaceKey: TEAM_SPACE_KEY,
-    title: source.title,
-    composer: source.composer,
-    bpm: source.bpm,
-  }).returning();
-  if (parts.length > 0) {
-    await transaction.insert(part).values(parts.map(({ name, description, pdfSha256, position }) => ({
-      scoreId: copy!.id, name, description, pdfSha256, position,
-    })));
-  }
-  return copy!;
-}
-
-/** Same rule as importing into an existing score: every part is appended after the existing ones. */
-async function mergePartsInto(transaction: DbExecutor, target: ScoreRow, parts: PartRow[]) {
-  for (const { name, description, pdfSha256 } of parts) {
-    await insertPart(transaction, target.id, { partName: name, partDescription: description, pdfSha256 });
-  }
-  const [merged] = await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, target.id)).returning();
-  return merged!;
+function identityKey(row: ScoreRow) {
+  return `${row.title.toLowerCase()}\n${row.composer.toLowerCase()}`;
 }
 
 export async function copyScoresToTeam(personalSpaceKey: string, scoreIds: string[]): Promise<ScoreSummary[]> {
@@ -150,20 +98,23 @@ export async function copyScoresToTeam(personalSpaceKey: string, scoreIds: strin
   });
 }
 
-/** Rejects a rename onto another score's identity: that would need a merge, which editing never does. */
+/**
+ * A rename onto another score's identity merges this score into that one, which keeps its id:
+ * the returned summary then has a different id from `scoreId`.
+ */
 export async function updateScore(scoreId: string, spaces: VisibleSpaceKeys, patch: ScoreUpdate): Promise<ScoreSummary> {
   return db.transaction(async transaction => {
-    const [current] = await transaction.select().from(score).where(visibleScore(scoreId, spaces));
+    const [current] = await transaction.select().from(score).where(visibleScore(scoreId, spaces)).for('update');
     if (!current) throw notFound('Score');
     const title = patch.title ?? current.title;
     const composer = patch.composer ?? current.composer;
-    await lockIdentities(transaction, [identityKey(current.spaceKey, title, composer)]);
-    const [twin] = await transaction.select({ id: score.id }).from(score)
+    const [twin] = await transaction.select().from(score)
       .where(and(sameIdentity(current.spaceKey, title, composer), ne(score.id, scoreId)))
       .limit(1);
-    if (twin) throw new HttpError(409, 'score_exists', 'Another score already has this title and composer');
+    if (twin) await mergeScoreInto(transaction, current, twin);
 
-    const rows = await transaction.update(score).set({ ...patch, updatedAt: new Date() }).where(eq(score.id, scoreId)).returning();
+    const survivorId = twin?.id ?? scoreId;
+    const rows = await transaction.update(score).set({ ...patch, updatedAt: new Date() }).where(eq(score.id, survivorId)).returning();
     const [summary] = await toScoreSummaries(transaction, rows);
     return summary!;
   });

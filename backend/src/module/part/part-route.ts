@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { idParamSchema, partUpdateRequestSchema } from '../../../../contract/api';
 import { sessionAccountOf } from '../auth/auth-route';
 import { visibleSpaceKeys } from '../space/space-key';
-import { deletePart, getViewerPart, updatePartDescription } from './part-repository';
+import { deletePart, getViewerPart, updatePart } from './part-repository';
 
 export async function registerPartRoutes(app: FastifyInstance) {
   app.get('/api/part/:id', async request => {
@@ -10,11 +10,9 @@ export async function registerPartRoutes(app: FastifyInstance) {
     return getViewerPart(id, visibleSpaceKeys(sessionAccountOf(request)));
   });
 
-  app.patch('/api/part/:id', async (request, reply) => {
+  app.patch('/api/part/:id', async request => {
     const { id } = idParamSchema.parse(request.params);
-    const { description } = partUpdateRequestSchema.parse(request.body);
-    await updatePartDescription(id, visibleSpaceKeys(sessionAccountOf(request)), description);
-    return reply.code(204).send();
+    return updatePart(id, visibleSpaceKeys(sessionAccountOf(request)), partUpdateRequestSchema.parse(request.body));
   });
 
   app.delete('/api/part/:id', async (request, reply) => {

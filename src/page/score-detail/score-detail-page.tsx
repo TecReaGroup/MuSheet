@@ -82,7 +82,7 @@ function PartRow({ score, part, dragHandle }: { score: ScoreSummary; part: PartV
       </button>
       <IconButton label={text.editPart(part.name)} onClick={() => setIsEditing(true)}><Pencil /></IconButton>
       <IconButton label={text.deletePart(part.name)} variant="dangerGhost" onClick={() => void removePartWithUndo(score, part)}><Trash2 /></IconButton>
-      <EditPartDialog part={part} open={isEditing} onOpenChange={setIsEditing} />
+      <EditPartDialog score={score} part={part}open={isEditing} onOpenChange={setIsEditing} />
     </SortableRowCard>
   );
 }

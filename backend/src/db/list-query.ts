@@ -19,7 +19,8 @@ export function listOrdering(columns: SortableColumns, sort: SortKey, order: Sor
       return [direction(columns.created)];
     case 'title':
       return [direction(sql`lower(${columns.title})`), desc(columns.created)];
+    // Never opened ranks by when it was created.
     case 'opened':
-      return [direction(columns.opened), desc(columns.created)];
+      return [direction(sql`coalesce(${columns.opened}, ${columns.created})`), desc(columns.created)];
   }
 }
