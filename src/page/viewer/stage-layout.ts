@@ -35,8 +35,10 @@ export interface SlotLayout {
 export function layoutSlot(pageSizes: Size[], layout: ViewLayout, firstPage: number, stage: Size): SlotLayout {
   const area = { width: Math.max(0, stage.width - STAGE_MARGIN_X_PX * 2), height: Math.max(0, stage.height - STAGE_MARGIN_Y_PX * 2) };
   const pageNumbers = layout === 'spread' && firstPage + 1 <= pageSizes.length ? [firstPage, firstPage + 1] : [firstPage];
-  const gutter = pageNumbers.length === 2 ? SPREAD_GUTTER_PX : 0;
-  const cell = layout === 'spread' ? { width: Math.max(0, (area.width - SPREAD_GUTTER_PX) / 2), height: area.height } : area;
+  // Shrinks with a stage too narrow to hold it, so the spread never outgrows the stage.
+  const spreadGutter = Math.min(SPREAD_GUTTER_PX, area.width);
+  const gutter = pageNumbers.length === 2 ? spreadGutter : 0;
+  const cell = layout === 'spread' ? { width: (area.width - spreadGutter) / 2, height: area.height } : area;
   // Floored, so a snapped page never outgrows its cell.
   const sizes = pageNumbers.map(pageNumber => {
     const fitted = fitInto(pageSizes[pageNumber - 1]!, cell);

@@ -145,12 +145,14 @@ describe('score lifecycle', () => {
     assert.deepEqual(second.score.parts.map(part => part.name), ['Keyboard', 'Bass']);
   });
 
-  test('renaming onto another score\'s identity is refused', async () => {
-    await importScore(root, { title: 'Blue Bossa', composer: 'Dorham' });
-    const { score } = await importScore(root, { title: 'Solar', composer: 'Davis' });
+  test('renaming onto another score\'s identity merges into that score', async () => {
+    const { score: twin } = await importScore(root, { title: 'Blue Bossa', composer: 'Dorham' });
+    const { score } = await importScore(root, { title: 'Solar', composer: 'Davis', partName: 'Bass' });
     const reply = await root.send('PATCH', `/api/score/${score.id}`, { title: 'BLUE BOSSA', composer: 'dorham' });
-    assert.equal(reply.status, 409);
-    assert.equal((await root.send('GET', `/api/score/${score.id}`)).body.title, 'Solar');
+    assert.equal(reply.status, 200);
+    assert.equal(reply.body.id, twin.id);
+    assert.deepEqual(reply.body.parts.map((part: { name: string }) => part.name), ['Keyboard', 'Bass']);
+    assert.equal((await root.send('GET', `/api/score/${score.id}`)).status, 404);
   });
 
   test('a partial edit keeps the fields it does not mention', async () => {
