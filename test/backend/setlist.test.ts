@@ -61,7 +61,7 @@ test('copying setlists to Team copies a shared score once and keeps each order',
   await member.send('PUT', `/api/setlist/${second}/item`, { scoreIds: [c!.score.id, a!.score.id] });
 
   const teamBefore = (await member.send('GET', '/api/score?space=team')).body.length;
-  const copies = await member.send('POST', '/api/setlist/team-copy', { setlistIds: [first, second] });
+  const copies = await member.send('POST', '/api/setlist/copy', { to: 'team', setlistIds: [first, second] });
   assert.equal(copies.status, 201);
   assert.equal((await member.send('GET', '/api/score?space=team')).body.length, teamBefore + 3);
 
@@ -71,13 +71,13 @@ test('copying setlists to Team copies a shared score once and keeps each order',
   assert.deepEqual(await titlesOf(byName.Second), [c!.score.title, a!.score.title]);
 });
 
-test('copying the same score to Team twice merges into one team score', async () => {
+test('copying the same score to Team twice merges into one team score without repeating its part', async () => {
   const { score } = await importScore(member, { title: 'Merge me' });
-  await member.send('POST', '/api/score/team-copy', { scoreIds: [score.id] });
-  await member.send('POST', '/api/score/team-copy', { scoreIds: [score.id] });
+  await member.send('POST', '/api/score/copy', { to: 'team', scoreIds: [score.id] });
+  await member.send('POST', '/api/score/copy', { to: 'team', scoreIds: [score.id] });
   const teamCopies = (await member.send('GET', `/api/score?space=team&query=${encodeURIComponent('Merge me')}`)).body;
   assert.equal(teamCopies.length, 1);
-  assert.equal(teamCopies[0].parts.length, 2);
+  assert.equal(teamCopies[0].parts.length, 1);
 });
 
 test('validation rejects blank names and oversize lists', async () => {

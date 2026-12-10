@@ -1,5 +1,5 @@
 import type { Space } from '@contract/api';
-import { ListMusic, Music, Plus, SearchX } from 'lucide-react';
+import { ListMusic, Music, SearchX } from 'lucide-react';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useScoreList } from '@/entity/score/score-api';
@@ -10,14 +10,11 @@ import { ScoreListItem } from '@/feature/library-item/score-list-item';
 import { SetlistListItem } from '@/feature/library-item/setlist-list-item';
 import { SortMenu } from '@/feature/library-search/sort-menu';
 import { useLibrarySortStore, type LibraryCollection, type SortState } from '@/feature/library-search/sort-store';
-import { useImportDialogStore } from '@/feature/score-import/import-dialog-store';
-import { useCreateSetlistDialogStore } from '@/feature/setlist-edit/create-setlist-dialog';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
 import { useSearchQuery } from '@/shared/lib/use-search-query';
 import { CardGrid, CardGridSkeleton } from '@/shared/ui/card-grid';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { FloatingActionButton } from '@/shared/ui/floating-action-button';
 import { PageGutter } from '@/shared/ui/page-gutter';
 import { ArrivalFadeIn, FadeSwap, ResultSwap, TextFadeSwap } from '@/shared/ui/page-arrival';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -26,7 +23,7 @@ import { SearchField } from '@/shared/ui/search-field';
 import { TabSwitch } from '@/shared/ui/tab-switch';
 import { useLastCollectionStore } from './last-collection-store';
 import { LIBRARY_TEXT } from './library-text';
-import { TeamAddButton } from './team-add-button';
+import { LibraryAddButton } from './library-add-button';
 
 const COLLECTION_SKELETON_COUNT = 6;
 
@@ -114,8 +111,6 @@ export function LibraryPage({ space }: { space: Space }) {
   const { query, setQuery, settledQuery } = useSearchQuery();
   const sortState = useLibrarySortStore(state => state[collection]);
   const selectSort = useLibrarySortStore(state => state.select);
-  const openImport = useImportDialogStore(state => state.open);
-  const openCreateSetlist = useCreateSetlistDialogStore(state => state.open);
   useDeclareActiveSpace(space);
 
   return (
@@ -158,11 +153,7 @@ export function LibraryPage({ space }: { space: Space }) {
           </PageGutter>
         </EdgeFadeScrollContent>
       </FadeSwap>
-      {space === 'team'
-        ? <TeamAddButton collection={collection} />
-        : collection === 'score'
-          ? <FloatingActionButton label={text.importScore} tone="score" onClick={() => openImport(space)}><Plus /></FloatingActionButton>
-          : <FloatingActionButton label={text.newSetlist} tone="setlist" onClick={() => openCreateSetlist(space)}><Plus /></FloatingActionButton>}
+      <LibraryAddButton space={space} collection={collection} />
     </div>
   );
 }

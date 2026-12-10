@@ -34,7 +34,7 @@ test('a personal score is invisible and untouchable for other members', async ()
     await bob.send('PUT', `/api/part/${partId}/annotation/1`, { strokes: [STROKE], editedAt: EDITED_AT }),
     await bob.send('DELETE', `/api/part/${partId}`),
     await bob.send('DELETE', `/api/score/${score.id}`),
-    await bob.send('POST', '/api/score/team-copy', { scoreIds: [score.id] }),
+    await bob.send('POST', '/api/score/copy', { to: 'team', scoreIds: [score.id] }),
   ];
   for (const reply of forbidden) assert.equal(reply.status, 404);
 
@@ -71,7 +71,7 @@ test('a personal setlist is invisible to other members', async () => {
     await bob.send('PATCH', `/api/setlist/${setlist.body.id}`, { name: 'Ours' }),
     await bob.send('PUT', `/api/setlist/${setlist.body.id}/item`, { scoreIds: [] }),
     await bob.send('DELETE', `/api/setlist/${setlist.body.id}`),
-    await bob.send('POST', '/api/setlist/team-copy', { setlistIds: [setlist.body.id] }),
+    await bob.send('POST', '/api/setlist/copy', { to: 'team', setlistIds: [setlist.body.id] }),
   ]) assert.equal(reply.status, 404);
   assert.equal((await alice.send('GET', `/api/setlist/${setlist.body.id}`)).body.name, 'Mine');
 });

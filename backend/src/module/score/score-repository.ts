@@ -11,9 +11,10 @@ import { db, type DbExecutor } from '../../db/client';
 import { containsPattern, listOrdering } from '../../db/list-query';
 import { part, score, setlist } from '../../db/schema';
 import { notFound } from '../../http/http-error';
+import { copyPartsInto } from '../part/part-copy';
 import { insertPart } from '../part/part-repository';
 import { withPdfRelease } from '../pdf/pdf-repository';
-import { TEAM_SPACE_KEY, type VisibleSpaceKeys } from '../space/space-key';
+import type { VisibleSpaceKeys } from '../space/space-key';
 import { requireScoreSpace, visibleScore } from './score-access';
 import { claimScore, mergeScoreInto, sameIdentity } from './score-identity';
 import { loadScoreSummary, toScoreSummaries } from './score-view';
@@ -56,45 +57,46 @@ export async function importScore(spaceKey: string, request: ScoreImport): Promi
 type ScoreRow = typeof score.$inferSelect;
 
 /**
- * Copies personal scores into the team library inside the caller's transaction and returns the
- * team scores keyed by source id. A source whose identity already exists in Team merges into
- * that score by appending its parts; a new team score takes the source's bpm. Parts point at the same content-addressed
- * PDFs; annotations stay behind because personal markings are private.
+ * Copies scores from one library into another inside the caller's transaction and returns the target scores
+ * keyed by source id. A source whose identity already exists in the target merges into that score (which keeps
+ * its own bpm); see copyPartsInto for which parts are appended. Parts point at the same content-addressed PDFs.
  */
-export async function copyScoresIntoTeam(transaction: DbExecutor, personalSpaceKey: string, scoreIds: string[]): Promise<Map<string, ScoreRow>> {
+export async function copyScoresInto(transaction: DbExecutor, sourceSpaceKey: string, targetSpaceKey: string, scoreIds: string[]): Promise<Map<string, ScoreRow>> {
   const uniqueIds = [...new Set(scoreIds)];
   if (uniqueIds.length === 0) return new Map();
   const sources = await transaction.select().from(score)
-    .where(and(inArray(score.id, uniqueIds), eq(score.spaceKey, personalSpaceKey)));
+    .where(and(inArray(score.id, uniqueIds), eq(score.spaceKey, sourceSpaceKey)));
   if (sources.length !== uniqueIds.length) throw notFound('Score');
 
   const sourceParts = await transaction.select().from(part)
     .where(inArray(part.scoreId, uniqueIds))
     .orderBy(asc(part.position));
-  const teamScores = new Map<string, ScoreRow>();
-  // A fixed claim order keeps two simultaneous copies from each waiting on a team score the other just created.
+  const targetIdBySource = new Map<string, string>();
+  // A fixed claim order keeps two simultaneous copies from each waiting on a score the other just created.
   for (const source of sources.sort((left, right) => identityKey(left).localeCompare(identityKey(right)))) {
-    const target = await claimScore(transaction, TEAM_SPACE_KEY, source.title, source.composer);
-    for (const { name, description, pdfSha256 } of sourceParts.filter(candidate => candidate.scoreId === source.id)) {
-      await insertPart(transaction, target.id, { partName: name, partDescription: description, pdfSha256 });
+    const target = await claimScore(transaction, targetSpaceKey, source.title, source.composer);
+    const copiedCount = await copyPartsInto(transaction, sourceParts.filter(candidate => candidate.scoreId === source.id), target.id);
+    if (target.isNew) {
+      await transaction.update(score).set({ bpm: source.bpm }).where(eq(score.id, target.id));
+    } else if (copiedCount > 0) {
+      await transaction.update(score).set({ updatedAt: new Date() }).where(eq(score.id, target.id));
     }
-    const [teamScore] = await transaction.update(score)
-      .set(target.isNew ? { bpm: source.bpm } : { updatedAt: new Date() })
-      .where(eq(score.id, target.id))
-      .returning();
-    teamScores.set(source.id, teamScore!);
+    targetIdBySource.set(source.id, target.id);
   }
-  return teamScores;
+
+  const targets = await transaction.select().from(score).where(inArray(score.id, [...targetIdBySource.values()]));
+  const targetById = new Map(targets.map(row => [row.id, row]));
+  return new Map([...targetIdBySource].map(([sourceId, targetId]) => [sourceId, targetById.get(targetId)!]));
 }
 
 function identityKey(row: ScoreRow) {
   return `${row.title.toLowerCase()}\n${row.composer.toLowerCase()}`;
 }
 
-export async function copyScoresToTeam(personalSpaceKey: string, scoreIds: string[]): Promise<ScoreSummary[]> {
+export async function copyScores(sourceSpaceKey: string, targetSpaceKey: string, scoreIds: string[]): Promise<ScoreSummary[]> {
   return db.transaction(async transaction => {
-    const copies = await copyScoresIntoTeam(transaction, personalSpaceKey, scoreIds);
-    return toScoreSummaries(transaction, [...copies.values()]);
+    const copies = await copyScoresInto(transaction, sourceSpaceKey, targetSpaceKey, scoreIds);
+    return toScoreSummaries(transaction, [...new Map([...copies.values()].map(row => [row.id, row])).values()]);
   });
 }
 

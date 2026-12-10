@@ -1,10 +1,11 @@
+import type { Space } from '@contract/api';
 import { LibraryBig, ListPlus, Plus, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { LibraryCollection } from '@/feature/library-search/sort-store';
 import { useImportDialogStore } from '@/feature/score-import/import-dialog-store';
 import { useCreateSetlistDialogStore } from '@/feature/setlist-edit/create-setlist-dialog';
-import { TeamScoreCopyDialog, TeamSetlistCopyDialog } from '@/feature/team-share/team-copy-dialog';
+import { ScoreCopyDialog, SetlistCopyDialog } from '@/feature/space-copy/space-copy-dialog';
 import { useText } from '@/shared/i18n/text';
 import { cn } from '@/shared/lib/class-name';
 import { Dialog } from '@/shared/ui/dialog';
@@ -40,14 +41,14 @@ function SourceOption({ icon, title, description, tone, onSelect }: SourceOption
   );
 }
 
-/** Team "+": a centered choice between copying from the personal library and adding something new. */
-export function TeamAddButton({ collection }: { collection: LibraryCollection }) {
+/** Library "+": a centered choice between copying from the other library and adding something new. */
+export function LibraryAddButton({ space, collection }: { space: Space; collection: LibraryCollection }) {
   const text = useText(LIBRARY_TEXT);
   const openImport = useImportDialogStore(state => state.open);
   const openCreateSetlist = useCreateSetlistDialogStore(state => state.open);
   const [isChoosing, setIsChoosing] = useState(false);
-  const [isCopyingFromLibrary, setIsCopyingFromLibrary] = useState(false);
-  const copy = text.teamAdd[collection];
+  const [isCopyingFromOther, setIsCopyingFromOther] = useState(false);
+  const copy = text.add[space][collection];
 
   const choose = (next: () => void) => {
     setIsChoosing(false);
@@ -61,18 +62,18 @@ export function TeamAddButton({ collection }: { collection: LibraryCollection })
         <div className="space-y-3">
           <SourceOption
             icon={<LibraryBig />}
-            title={text.copyFromLibrary}
-            description={copy.fromLibrary}
+            title={text.copyFromOther[space]}
+            description={copy.fromOther}
             tone={collection}
-            onSelect={() => choose(() => setIsCopyingFromLibrary(true))}
+            onSelect={() => choose(() => setIsCopyingFromOther(true))}
           />
           {collection === 'score'
-            ? <SourceOption icon={<Upload />} title={text.importFromDevice} description={copy.fresh} tone={collection} onSelect={() => choose(() => openImport('team'))} />
-            : <SourceOption icon={<ListPlus />} title={text.newSetlist} description={copy.fresh} tone={collection} onSelect={() => choose(() => openCreateSetlist('team'))} />}
+            ? <SourceOption icon={<Upload />} title={text.importFromDevice} description={copy.fresh} tone={collection} onSelect={() => choose(() => openImport(space))} />
+            : <SourceOption icon={<ListPlus />} title={text.newSetlist} description={copy.fresh} tone={collection} onSelect={() => choose(() => openCreateSetlist(space))} />}
         </div>
       </Dialog>
-      <TeamScoreCopyDialog open={isCopyingFromLibrary && collection === 'score'} onOpenChange={setIsCopyingFromLibrary} />
-      <TeamSetlistCopyDialog open={isCopyingFromLibrary && collection === 'setlist'} onOpenChange={setIsCopyingFromLibrary} />
+      <ScoreCopyDialog to={space} open={isCopyingFromOther && collection === 'score'} onOpenChange={setIsCopyingFromOther} />
+      <SetlistCopyDialog to={space} open={isCopyingFromOther && collection === 'setlist'} onOpenChange={setIsCopyingFromOther} />
     </>
   );
 }

@@ -2,18 +2,19 @@ import type { FastifyInstance } from 'fastify';
 import {
   idParamSchema,
   listQuerySchema,
+  otherSpace,
+  setlistCopyRequestSchema,
   setlistItemParamSchema,
   setlistAppendRequestSchema,
   setlistCreateRequestSchema,
   setlistItemsRequestSchema,
   setlistUpdateRequestSchema,
-  teamSetlistCopyRequestSchema,
 } from '../../../../contract/api';
 import { sessionAccountOf } from '../auth/auth-route';
 import { spaceKeyOf, visibleSpaceKeys } from '../space/space-key';
 import {
   appendSetlistItem,
-  copySetlistsToTeam,
+  copySetlists,
   createSetlist,
   deleteSetlist,
   getSetlistDetail,
@@ -36,9 +37,10 @@ export async function registerSetlistRoutes(app: FastifyInstance) {
     return reply.code(201).send(created);
   });
 
-  app.post('/api/setlist/team-copy', async (request, reply) => {
-    const { setlistIds } = teamSetlistCopyRequestSchema.parse(request.body);
-    const copies = await copySetlistsToTeam(sessionAccountOf(request).id, setlistIds);
+  app.post('/api/setlist/copy', async (request, reply) => {
+    const { to, setlistIds } = setlistCopyRequestSchema.parse(request.body);
+    const account = sessionAccountOf(request);
+    const copies = await copySetlists(spaceKeyOf(account, otherSpace(to)), spaceKeyOf(account, to), setlistIds);
     return reply.code(201).send(copies);
   });
 

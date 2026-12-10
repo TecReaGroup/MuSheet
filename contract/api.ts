@@ -32,6 +32,11 @@ export type SortOrder = (typeof SORT_ORDERS)[number];
 export type AvatarPreset = (typeof AVATAR_PRESETS)[number];
 export type Space = (typeof SPACES)[number];
 
+/** Copies always move between the caller's two libraries, so the target names the source too. */
+export function otherSpace(space: Space): Space {
+  return space === 'team' ? 'personal' : 'team';
+}
+
 const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 const titleSchema = z.string().trim().min(1).max(TITLE_MAX_LENGTH);
 /** A blank artist becomes Unknown, so the title-plus-composer identity rule never compares empty composers. */
@@ -126,13 +131,19 @@ export type SetlistUpdateRequest = z.input<typeof setlistUpdateRequestSchema>;
 export const setlistItemsRequestSchema = z.object({ scoreIds: z.array(z.uuid()).max(500) });
 export const setlistAppendRequestSchema = z.object({ scoreId: z.uuid() });
 
-/** Copies personal scores into the team library; the copies share PDF files but nothing else. */
-export const teamCopyRequestSchema = z.object({ scoreIds: z.array(z.uuid()).min(1).max(200) });
-export type TeamCopyRequest = z.input<typeof teamCopyRequestSchema>;
+/** Copies scores from the other library into `to`, annotations included; the copies share PDF files but nothing else. */
+export const scoreCopyRequestSchema = z.object({
+  to: z.enum(SPACES),
+  scoreIds: z.array(z.uuid()).min(1).max(200),
+});
+export type ScoreCopyRequest = z.input<typeof scoreCopyRequestSchema>;
 
-/** Copies personal setlists into Team together with their scores, which are copied once even if shared between setlists. */
-export const teamSetlistCopyRequestSchema = z.object({ setlistIds: z.array(z.uuid()).min(1).max(100) });
-export type TeamSetlistCopyRequest = z.input<typeof teamSetlistCopyRequestSchema>;
+/** Copies setlists from the other library into `to` together with their scores, which are copied once even if shared between setlists. */
+export const setlistCopyRequestSchema = z.object({
+  to: z.enum(SPACES),
+  setlistIds: z.array(z.uuid()).min(1).max(100),
+});
+export type SetlistCopyRequest = z.input<typeof setlistCopyRequestSchema>;
 
 export const annotationPageParamSchema = z.object({
   id: z.uuid(),

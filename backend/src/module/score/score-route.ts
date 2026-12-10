@@ -2,17 +2,18 @@ import type { FastifyInstance } from 'fastify';
 import {
   idParamSchema,
   listQuerySchema,
+  otherSpace,
   partCreateRequestSchema,
   partOrderRequestSchema,
+  scoreCopyRequestSchema,
   scoreImportRequestSchema,
   scoreUpdateRequestSchema,
-  teamCopyRequestSchema,
 } from '../../../../contract/api';
 import { sessionAccountOf } from '../auth/auth-route';
 import { addPart, reorderParts } from '../part/part-repository';
 import { spaceKeyOf, visibleSpaceKeys } from '../space/space-key';
 import {
-  copyScoresToTeam,
+  copyScores,
   deleteScore,
   getScoreDetail,
   importScore,
@@ -33,9 +34,10 @@ export async function registerScoreRoutes(app: FastifyInstance) {
     return reply.code(201).send(created);
   });
 
-  app.post('/api/score/team-copy', async (request, reply) => {
-    const { scoreIds } = teamCopyRequestSchema.parse(request.body);
-    const copies = await copyScoresToTeam(sessionAccountOf(request).id, scoreIds);
+  app.post('/api/score/copy', async (request, reply) => {
+    const { to, scoreIds } = scoreCopyRequestSchema.parse(request.body);
+    const account = sessionAccountOf(request);
+    const copies = await copyScores(spaceKeyOf(account, otherSpace(to)), spaceKeyOf(account, to), scoreIds);
     return reply.code(201).send(copies);
   });
 

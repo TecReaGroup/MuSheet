@@ -1,4 +1,4 @@
-import type { ListQuery, SetlistCreateRequest, SetlistDetail, SetlistSummary, SetlistUpdateRequest } from '@contract/api';
+import type { ListQuery, SetlistCreateRequest, SetlistDetail, SetlistSummary, SetlistUpdateRequest, Space } from '@contract/api';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { requestJson, toSearchParams } from '@/shared/api/http-client';
 import { invalidateLibrary, queryClient, refreshOpenedOrderLists } from '@/shared/api/query-client';
@@ -71,9 +71,9 @@ export async function markSetlistOpened(setlistId: string) {
   await refreshOpenedOrderLists(setlistKey.lists);
 }
 
-/** Copies personal setlists (and their scores) into the team library, then refreshes every list that could show them. */
-export async function copySetlistsToTeam(setlistIds: string[]) {
-  const copies = await requestJson<SetlistSummary[]>('POST', '/api/setlist/team-copy', { setlistIds });
+/** Copies setlists (and their scores) from the other library into `to`, then refreshes every list that could show them. */
+export async function copySetlists(to: Space, setlistIds: string[]) {
+  const copies = await requestJson<SetlistSummary[]>('POST', '/api/setlist/copy', { to, setlistIds });
   await invalidateLibrary();
   return copies;
 }

@@ -27,7 +27,7 @@ test('deleting a member removes their library but keeps what they shared with Te
   const shared = samplePdf();
   await importScore(member.session, { title: 'Private', pdf: personalOnly });
   const sharedScore = await importScore(member.session, { title: 'Shared', pdf: shared });
-  await member.session.send('POST', '/api/score/team-copy', { scoreIds: [sharedScore.score.id] });
+  await member.session.send('POST', '/api/score/copy', { to: 'team', scoreIds: [sharedScore.score.id] });
   await member.session.send('POST', '/api/setlist', { space: 'personal', name: 'Mine' });
 
   assert.equal((await root.send('DELETE', `/api/user/${member.id}`)).status, 204);

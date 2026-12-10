@@ -11,9 +11,9 @@ import { db, type DbExecutor } from '../../db/client';
 import { containsPattern, listOrdering } from '../../db/list-query';
 import { score, setlist, setlistItem } from '../../db/schema';
 import { HttpError, notFound } from '../../http/http-error';
-import { copyScoresIntoTeam } from '../score/score-repository';
+import { copyScoresInto } from '../score/score-repository';
 import { toScoreSummaries } from '../score/score-view';
-import { spaceOfKey, TEAM_SPACE_KEY, type VisibleSpaceKeys } from '../space/space-key';
+import { spaceOfKey, type VisibleSpaceKeys } from '../space/space-key';
 
 type ListQuery = z.output<typeof listQuerySchema>;
 type SetlistCreate = Omit<z.output<typeof setlistCreateRequestSchema>, 'space'>;
@@ -159,23 +159,26 @@ export async function removeSetlistItem(setlistId: string, spaces: VisibleSpaceK
   });
 }
 
-/** Copies personal setlists into Team; a team setlist may only hold team scores, so its scores are copied too. */
-export async function copySetlistsToTeam(personalSpaceKey: string, setlistIds: string[]): Promise<SetlistSummary[]> {
+/**
+ * Copies setlists into the other library as new setlists, never merged by name; a setlist may only hold scores
+ * from its own library, so its scores are copied too.
+ */
+export async function copySetlists(sourceSpaceKey: string, targetSpaceKey: string, setlistIds: string[]): Promise<SetlistSummary[]> {
   const copyIds = await db.transaction(async transaction => {
     const uniqueIds = [...new Set(setlistIds)];
     const sources = await transaction.select().from(setlist)
-      .where(and(inArray(setlist.id, uniqueIds), eq(setlist.spaceKey, personalSpaceKey)));
+      .where(and(inArray(setlist.id, uniqueIds), eq(setlist.spaceKey, sourceSpaceKey)));
     if (sources.length !== uniqueIds.length) throw notFound('Setlist');
 
     const items = await transaction.select().from(setlistItem)
       .where(inArray(setlistItem.setlistId, uniqueIds))
       .orderBy(asc(setlistItem.position));
-    const scoreCopies = await copyScoresIntoTeam(transaction, personalSpaceKey, items.map(item => item.scoreId));
+    const scoreCopies = await copyScoresInto(transaction, sourceSpaceKey, targetSpaceKey, items.map(item => item.scoreId));
 
     const ids: string[] = [];
     for (const source of sources) {
       const [copy] = await transaction.insert(setlist)
-        .values({ spaceKey: TEAM_SPACE_KEY, name: source.name, description: source.description })
+        .values({ spaceKey: targetSpaceKey, name: source.name, description: source.description })
         .returning({ id: setlist.id });
       const copiedItems = items
         .filter(item => item.setlistId === source.id)

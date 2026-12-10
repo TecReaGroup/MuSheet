@@ -3,11 +3,17 @@ import { defineText } from '@/shared/i18n/text';
 export const LIBRARY_TEXT = defineText({
   'zh-CN': {
     title: { personal: '曲库', team: '团队' },
-    copyFromLibrary: '从我的曲库选取',
+    copyFromOther: { personal: '从团队选取', team: '从我的曲库选取' },
     importFromDevice: '从本地导入',
-    teamAdd: {
-      score: { title: '添加乐谱到团队', fromLibrary: '复制你曲库里的乐谱，两边各自修改互不影响', fresh: '上传设备上的 PDF 乐谱' },
-      setlist: { title: '添加谱单到团队', fromLibrary: '连同其中的乐谱一起复制到团队', fresh: '在团队中新建一个谱单' },
+    add: {
+      personal: {
+        score: { title: '添加乐谱', fromOther: '复制团队里的乐谱和标注，两边各自修改互不影响', fresh: '上传设备上的 PDF 乐谱' },
+        setlist: { title: '添加谱单', fromOther: '连同其中的乐谱和标注一起复制到你的曲库', fresh: '在曲库中新建一个谱单' },
+      },
+      team: {
+        score: { title: '添加乐谱到团队', fromOther: '复制你曲库里的乐谱和标注，两边各自修改互不影响', fresh: '上传设备上的 PDF 乐谱' },
+        setlist: { title: '添加谱单到团队', fromOther: '连同其中的乐谱和标注一起复制到团队', fresh: '在团队中新建一个谱单' },
+      },
     },
     collectionType: '内容类型',
     counts: (setlistCount: number, scoreCount: number) => `${setlistCount} 个谱单 · ${scoreCount} 份乐谱`,
@@ -19,16 +25,21 @@ export const LIBRARY_TEXT = defineText({
     noMatchingSetlists: '没有匹配的谱单',
     noSetlistsTitle: '还没有谱单',
     noSetlistsDescription: '把演出或排练要用的乐谱按顺序排好，翻页时自动衔接下一首',
-    importScore: '导入乐谱',
     newSetlist: '新建谱单',
   },
   en: {
     title: { personal: 'Library', team: 'Team' },
-    copyFromLibrary: 'From my library',
+    copyFromOther: { personal: 'From Team', team: 'From my library' },
     importFromDevice: 'Import from device',
-    teamAdd: {
-      score: { title: 'Add scores to Team', fromLibrary: 'Copies are edited independently', fresh: 'Upload PDF scores from this device' },
-      setlist: { title: 'Add setlists to Team', fromLibrary: 'Copy setlists together with their scores', fresh: 'Start a new setlist in Team' },
+    add: {
+      personal: {
+        score: { title: 'Add scores', fromOther: 'Copy Team scores with their annotations; copies are edited independently', fresh: 'Upload PDF scores from this device' },
+        setlist: { title: 'Add setlists', fromOther: 'Copy Team setlists together with their scores and annotations', fresh: 'Start a new setlist in your library' },
+      },
+      team: {
+        score: { title: 'Add scores to Team', fromOther: 'Copy your scores with their annotations; copies are edited independently', fresh: 'Upload PDF scores from this device' },
+        setlist: { title: 'Add setlists to Team', fromOther: 'Copy setlists together with their scores and annotations', fresh: 'Start a new setlist in Team' },
+      },
     },
     collectionType: 'Content type',
     counts: (setlistCount: number, scoreCount: number) =>
@@ -41,7 +52,6 @@ export const LIBRARY_TEXT = defineText({
     noMatchingSetlists: 'No matching setlists',
     noSetlistsTitle: 'No setlists yet',
     noSetlistsDescription: 'Put the scores for a gig or rehearsal in order; turning past the last page moves on to the next one.',
-    importScore: 'Import score',
     newSetlist: 'New setlist',
   },
 });
