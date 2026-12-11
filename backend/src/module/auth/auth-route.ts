@@ -11,7 +11,14 @@ import { issueSessionToken, readSessionToken } from './session-token';
 const SESSION_COOKIE = 'musheet_session';
 // Slows online password guessing without needing a rate-limit store.
 const FAILED_LOGIN_DELAY_MS = 800;
-const PUBLIC_API_PATHS = new Set(['/api/health', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC_API_PATHS = new Set([
+  '/api/health',
+  '/api/auth/login',
+  '/api/auth/logout',
+  // The download page is for people who have not installed the app yet.
+  '/api/app-release/android',
+  '/api/app-release/android/file',
+]);
 
 declare module 'fastify' {
   interface FastifyRequest {

@@ -107,7 +107,8 @@ self.addEventListener('fetch', event => {
   }
   if (request.method !== 'GET') return;
 
-  if (request.mode === 'navigate') {
+  // Navigations into the API are file downloads (the APK), which may wait on GitHub far past the shell timeout.
+  if (request.mode === 'navigate' && !url.pathname.startsWith('/api/')) {
     event.respondWith(respondToNavigation(request));
     return;
   }

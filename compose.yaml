@@ -39,6 +39,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-musheet}:${POSTGRES_PASSWORD:-musheet}@postgres:5432/${POSTGRES_DB:-musheet}
       ROOT_ACCOUNT: ${ROOT_ACCOUNT:?set ROOT_ACCOUNT in .env}
       ROOT_PASSWORD: ${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}
+      GITHUB_REPO_URL: ${GITHUB_REPO_URL:-}
 
 volumes:
   postgres-data:

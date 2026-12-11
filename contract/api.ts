@@ -314,6 +314,14 @@ export interface AnnotationBook {
   pages: Record<string, AnnotationPageView>;
 }
 
+/** The newest stable Android build the server holds, mirrored from the GitHub release. */
+export interface AndroidReleaseView {
+  version: string;
+  byteSize: number;
+  publishedAt: string;
+  downloadUrl: string;
+}
+
 export interface ApiErrorBody {
   error: string;
   message: string;

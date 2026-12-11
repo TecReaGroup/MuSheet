@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { RequireSession } from '@/feature/auth/require-session';
+import { DownloadPage } from '@/page/download/download-page';
 import { HomePage } from '@/page/home/home-page';
 import { LibraryPage } from '@/page/library/library-page';
 import { LoginPage } from '@/page/login/login-page';
@@ -15,6 +16,8 @@ const LIBRARY_HANDLE: PageHandle = { pageKey: 'library' };
 
 export const router = createBrowserRouter([
   { path: 'login', element: <LoginPage /> },
+  // Public: it is how people without an account get the Android app.
+  { path: 'download', element: <DownloadPage /> },
   {
     element: <RequireSession />,
     children: [

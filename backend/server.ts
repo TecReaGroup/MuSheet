@@ -4,6 +4,7 @@ import { sqlClient } from './src/db/client';
 import { applyMigrations } from './src/db/migrate';
 import { ensureStorageDirs } from './src/infrastructure/file-storage';
 import { log, serializeError } from './src/infrastructure/logger';
+import { syncAndroidRelease } from './src/module/app-release/android-release';
 import { sweepOrphanPdfs } from './src/module/pdf/pdf-repository';
 
 async function start() {
@@ -17,6 +18,8 @@ async function start() {
     port: appConfig.port,
     environment: appConfig.isProduction ? 'production' : 'development',
   });
+  // Fetches a new stable APK in the background, so the first download after a release does not wait for it.
+  void syncAndroidRelease();
 
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, async () => {

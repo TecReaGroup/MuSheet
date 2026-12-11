@@ -9,6 +9,7 @@ import { sendErrorResponse } from './http/error-response';
 import { log, type LogFields } from './infrastructure/logger';
 import { registerAnnotationRoutes } from './module/annotation/annotation-route';
 import { registerAccountRoutes } from './module/account/account-route';
+import { registerAppReleaseRoutes } from './module/app-release/app-release-route';
 import { installSessionGuard, registerAuthRoutes } from './module/auth/auth-route';
 import { registerClientLogRoutes } from './module/client-log/client-log-route';
 import { registerLibraryStatRoutes } from './module/library-stat/library-stat-route';
@@ -56,6 +57,7 @@ export async function buildApp() {
   await app.register(registerPartNameRoutes);
   await app.register(registerLibraryStatRoutes);
   await app.register(registerClientLogRoutes);
+  await app.register(registerAppReleaseRoutes);
 
   // Stored files are content-addressed by SHA-256, so they can be cached forever.
   await app.register(fastifyStatic, {

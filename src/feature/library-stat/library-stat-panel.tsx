@@ -3,18 +3,12 @@ import { HardDrive, ListMusic, Music, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { COMMON_TEXT } from '@/shared/i18n/common-text';
 import { useText } from '@/shared/i18n/text';
+import { formatByteSize } from '@/shared/lib/byte-size';
 import { Skeleton, skeletonKeys } from '@/shared/ui/skeleton';
 import { useLibraryStat } from './library-stat-api';
 import { LIBRARY_STAT_TEXT } from './library-stat-text';
 
 const STAT_TILE_COUNT = 4;
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
-
-function formatByteSize(byteSize: number) {
-  const exponent = byteSize === 0 ? 0 : Math.min(Math.floor(Math.log(byteSize) / Math.log(1024)), BYTE_UNITS.length - 1);
-  const value = byteSize / 1024 ** exponent;
-  return `${exponent === 0 ? value : value.toFixed(1)} ${BYTE_UNITS[exponent]}`;
-}
 
 interface StatTileProps {
   icon: ReactNode;

@@ -9,6 +9,8 @@ const BYTES_PER_MB = 1024 * 1024;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Matches the compose.yaml defaults so `make run` works against `make db` with zero setup.
 const LOCAL_DATABASE_URL = 'postgres://musheet:musheet@localhost:5432/musheet';
+// Captures "owner/repo" from https://github.com/owner/repo, tolerating a trailing slash or .git.
+const GITHUB_REPO_URL_PATTERN = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/u;
 
 const configFileSchema = z.object({
   server: z.object({ port: z.number().int().min(1).max(65535) }),
@@ -22,6 +24,8 @@ const environmentSchema = z.object({
   DATABASE_URL: z.string().min(1).default(LOCAL_DATABASE_URL),
   ROOT_ACCOUNT: z.string().trim().min(1),
   ROOT_PASSWORD: z.string().min(1),
+  // Optional: without it the download page reports that no release is available.
+  GITHUB_REPO_URL: z.string().trim().regex(GITHUB_REPO_URL_PATTERN).optional().or(z.literal('')),
 });
 
 function readEnvironment() {
@@ -52,6 +56,7 @@ function loadAppConfig() {
     logLevel: file.log.level,
     admin: { account: environment.ROOT_ACCOUNT, password: environment.ROOT_PASSWORD },
     sessionTtlMs: file.auth.session_days * MS_PER_DAY,
+    releaseRepo: environment.GITHUB_REPO_URL ? GITHUB_REPO_URL_PATTERN.exec(environment.GITHUB_REPO_URL)![1] : null,
   };
 }
 
