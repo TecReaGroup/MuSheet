@@ -1,8 +1,10 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect } from 'react';
 import { readActiveSpace } from '@/entity/space/active-space';
 import { log, serializeError } from '@/shared/lib/logger';
 import { SERVICE_WORKER_CACHE } from '@/shared/storage/storage-name';
 import { useImportDialogStore } from './import-dialog-store';
+import { watchNativeSharedFiles } from './native-shared-file';
 import { isImportableFile } from './prepare-pdf';
 
 const SHARED_FILE_CACHE = SERVICE_WORKER_CACHE.sharedFile;
@@ -31,14 +33,18 @@ export function useSharedFileImport() {
   const openImport = useImportDialogStore(state => state.open);
 
   useEffect(() => {
+    const importSharedFiles = (files: File[]) => {
+      if (files.length === 0) return;
+      const importable = files.filter(isImportableFile);
+      log('info', 'Import', 'Received shared files', { received: files.length, importable: importable.length });
+      if (importable.length > 0) openImport(readActiveSpace(), importable);
+    };
+    const reportFailure = (error: unknown) => log('warn', 'Import', 'Reading shared files failed', serializeError(error));
+
+    // The Android app receives shares natively; the web share_target is only for the installed PWA.
+    if (Capacitor.isNativePlatform()) return watchNativeSharedFiles(importSharedFiles, reportFailure);
     // Cache Storage exists only in secure contexts, the same ones where the service worker can run.
     if (!('caches' in window)) return;
-    takeSharedFiles()
-      .then(files => {
-        const importable = files.filter(isImportableFile);
-        log('info', 'Import', 'Received shared files', { received: files.length, importable: importable.length });
-        if (importable.length > 0) openImport(readActiveSpace(), importable);
-      })
-      .catch(error => log('warn', 'Import', 'Reading shared files failed', serializeError(error)));
+    takeSharedFiles().then(importSharedFiles, reportFailure);
   }, [openImport]);
 }

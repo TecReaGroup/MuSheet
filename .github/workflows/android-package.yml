@@ -19,13 +19,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - run: npm ci
 
@@ -39,17 +39,6 @@ jobs:
             exit 1
           fi
 
-      - name: Typecheck and build web app
-        run: npm run build
-
-      # The runner image ships an Android SDK, but not necessarily the build-tools version bubblewrap pins.
-      # Bubblewrap only accepts an SDK root containing tools/ or bin/; the runner keeps them under cmdline-tools/latest.
-      - name: Install Android build-tools
-        run: |
-          ln -sfn "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
-          build_tools=$(node -p "require('@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools').BUILD_TOOLS_VERSION")
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$build_tools"
-
       # Releases must be signed with the same key forever (create it with `make package-secret`).
       - name: Restore signing key
         env:
@@ -62,7 +51,7 @@ jobs:
           mkdir -p android/signing
           echo "$ANDROID_KEYSTORE" | base64 -d > android/signing/release.keystore
 
-      # The package script loads .env; APP_HOST from the job env takes precedence over the example value.
+      # Builds the web app into the APK; APP_HOST from the job env takes precedence over the .env example value.
       - name: Package APK
         run: |
           cp .env.example .env

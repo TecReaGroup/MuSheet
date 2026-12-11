@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
 import { defineText, readText } from '@/shared/i18n/text';
 import { log, serializeError } from '@/shared/lib/logger';
@@ -47,6 +48,8 @@ function watchForUpdate(registration: ServiceWorkerRegistration) {
 /** Production only: dev serves unbundled modules that must never be cached. */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD) return;
+  // The Android app ships its pages in the APK; a worker would take over navigations and serve the server's build instead.
+  if (Capacitor.isNativePlatform()) return;
   // Service workers need HTTPS (or localhost); over plain LAN HTTP the app still works, just without an offline shell.
   if (!('serviceWorker' in navigator)) {
     log('info', 'Pwa', 'Service worker unavailable in this context', { isSecureContext: window.isSecureContext });

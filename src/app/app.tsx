@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
@@ -16,6 +18,10 @@ export function App() {
   useApplyTheme();
   useApplyLocale();
   useEffect(startAnnotationSync, []);
+  // The Android launch splash waits for the first render, so it hands over to a painted page instead of a blank one.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) void SplashScreen.hide();
+  }, []);
   // Syncing waits for the restored session, since the outbox only sends the current user's edits.
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={QUERY_PERSIST_OPTIONS} onSuccess={syncAnnotations}>

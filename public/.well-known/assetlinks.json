@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.musheet.app",
-        "sha256_cert_fingerprints": ["49:C6:A2:0C:B0:9A:5A:BA:87:F7:39:23:C5:ED:A8:73:9F:72:5C:DC:89:94:21:A4:A0:74:42:12:9E:8D:1A:F7"]
-      }
-    }]

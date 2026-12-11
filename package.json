@@ -13,6 +13,10 @@
     "test": "node --import tsx --test --test-timeout=30000 \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/splash-screen": "^9.0.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -43,7 +47,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
-    "@bubblewrap/core": "^1.28.1",
+    "@capacitor/cli": "^9.1.1",
     "@tailwindcss/vite": "^4.1.14",
     "@types/node": "^22.18.10",
     "@types/react": "^19.2.2",

@@ -1,10 +1,8 @@
 import { execFile } from 'node:child_process';
-import { X509Certificate } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { DigitalAssetLinks } from '@bubblewrap/core';
 import { projectPath } from '../backend/src/config/project-path';
 import { log } from '../backend/src/infrastructure/logger';
 
@@ -18,7 +16,6 @@ export const SIGNING_KEY_ALIAS = 'musheet';
 export const KEYSTORE_PASSWORD = 'musheet';
 const CERTIFICATE_SUBJECT = '/CN=MuSheet';
 const CERTIFICATE_VALIDITY_DAYS = 10_000;
-const ASSET_LINKS_FILE = join(projectPath.root, 'public', '.well-known', 'assetlinks.json');
 
 const runCommand = promisify(execFile);
 
@@ -50,21 +47,4 @@ export async function ensureSigningKey() {
     await rm(certificateFile, { force: true });
   }
   log('warn', LOG_MODULE, 'Created a new signing key, back up this directory', { dir: SIGNING_DIR });
-}
-
-async function readCertificateFingerprint() {
-  const { stdout } = await runCommand('openssl', [
-    'pkcs12', '-in', KEYSTORE_FILE, '-nokeys', '-clcerts', '-passin', `pass:${KEYSTORE_PASSWORD}`,
-  ]);
-  return new X509Certificate(stdout).fingerprint256;
-}
-
-/** Publishes the key fingerprint so Android opens the site full-screen instead of as a browser tab. */
-export async function writeAssetLinks(packageId: string) {
-  const assetLinks = DigitalAssetLinks.generateAssetLinks(packageId, await readCertificateFingerprint());
-  const previous = existsSync(ASSET_LINKS_FILE) ? await readFile(ASSET_LINKS_FILE, 'utf8') : undefined;
-  if (previous === assetLinks) return;
-  await mkdir(dirname(ASSET_LINKS_FILE), { recursive: true });
-  await writeFile(ASSET_LINKS_FILE, assetLinks);
-  log('warn', LOG_MODULE, 'assetlinks.json changed, commit it and redeploy the server', { file: ASSET_LINKS_FILE });
 }

@@ -1,3 +1,4 @@
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useEffect, useRef } from 'react';
 import { usePreferenceStore } from './preference-store';
 
@@ -16,5 +17,7 @@ export function useApplyTheme() {
     if (hasApplied.current && isChanging && 'startViewTransition' in document) document.startViewTransition(paint);
     else paint();
     hasApplied.current = true;
+    // The Android app draws the page under transparent system bars, so only their icons need to follow the theme.
+    if (Capacitor.isNativePlatform()) void SystemBars.setStyle({ style: isDark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
   }, [theme]);
 }
