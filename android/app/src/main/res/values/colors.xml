@@ -2,4 +2,6 @@
 <resources>
     <!-- Page background of the web app, so the splash hands over without a flash. -->
     <color name="page_background">#F9FAFB</color>
+    <!-- Fixed in both light and dark mode, so the launch never shows a black screen. -->
+    <color name="splash_background">#FFFFFF</color>
 </resources>
