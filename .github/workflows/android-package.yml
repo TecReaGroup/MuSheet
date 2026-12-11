@@ -43,8 +43,10 @@ jobs:
         run: npm run build
 
       # The runner image ships an Android SDK, but not necessarily the build-tools version bubblewrap pins.
+      # Bubblewrap only accepts an SDK root containing tools/ or bin/; the runner keeps them under cmdline-tools/latest.
       - name: Install Android build-tools
         run: |
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
           build_tools=$(node -p "require('@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools').BUILD_TOOLS_VERSION")
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$build_tools"
 
