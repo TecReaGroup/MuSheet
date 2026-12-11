@@ -38,7 +38,11 @@ function useLibraryCollection(space: Space) {
   const remember = useLastCollectionStore(state => state.remember);
   const collection = parseCollection(searchParams.get('tab')) ?? remembered;
   useEffect(() => remember(space, collection), [remember, space, collection]);
-  const selectCollection = (next: LibraryCollection) => setSearchParams({ tab: next }, { replace: true });
+  const selectCollection = (next: LibraryCollection) => setSearchParams(params => {
+    const nextParams = new URLSearchParams(params);
+    nextParams.set('tab', next);
+    return nextParams;
+  }, { replace: true });
   return { collection, selectCollection };
 }
 
