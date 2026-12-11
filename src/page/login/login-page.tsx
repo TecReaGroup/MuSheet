@@ -5,6 +5,8 @@ import { useSession } from '@/feature/auth/session-api';
 import { LocaleMenu } from '@/feature/preference/locale-menu';
 import { useText } from '@/shared/i18n/text';
 import { Wordmark } from '@/shared/ui/logo';
+import { PageGutter } from '@/shared/ui/page-gutter';
+import { PageHeader } from '@/shared/ui/page-header';
 import { LoginForm } from './login-form';
 import { LOGIN_TEXT } from './login-text';
 
@@ -18,10 +20,9 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-app flex-col bg-stone-100 dark:bg-canvas">
-      <header className="flex items-center justify-between gap-4 px-5 py-4">
-        <Wordmark size="sm" />
-        <LocaleMenu />
-      </header>
+      <PageGutter>
+        <PageHeader title={<Wordmark />} actions={<LocaleMenu />} />
+      </PageGutter>
 
       <section className="flex flex-1 items-center justify-center px-5 pb-20">
         <div className="w-full max-w-100 rounded-sheet border border-border bg-surface p-8 shadow-subtle dark:shadow-none">
