@@ -4,6 +4,7 @@ import { access, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/p
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { z } from 'zod';
 import { appConfig } from '../../config/app-config';
 import { moveIntoStorage, tempFilePath } from '../../infrastructure/file-storage';
@@ -127,7 +128,8 @@ async function storeRelease(latest: LatestGithubRelease) {
       signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     });
     if (!response.ok || !response.body) throw new Error(`APK download responded ${response.status}`);
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(downloadPath));
+    // Same object at runtime; the cast only bridges the DOM typing that test/tsconfig.json mixes into backend files.
+    await pipeline(Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>), createWriteStream(downloadPath));
     const { size } = await stat(downloadPath);
     if (size !== latest.apk.size) throw new Error(`APK download incomplete: ${size} of ${latest.apk.size} bytes`);
     await mkdir(RELEASE_DIR, { recursive: true });
